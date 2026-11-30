@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>Monitoring Stok Netfoam Reuse</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2b24;
+      --muted: #748078;
+      --line: #e6ebe7;
+      --paper: #fff;
+      --canvas: #f5f7f4;
+      --green: #23734b;
+      --green-soft: #e9f4ed;
+      --shadow: 0 12px 32px rgba(34, 55, 42, .06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 14px/1.5 "Segoe UI", Arial, sans-serif;
+    }
+
+    .page { width: min(1440px, 100%); margin: 0 auto; padding: 34px 32px 48px; }
+    .eyebrow { color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 5px 0 4px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.04em; }
+    .subtitle { margin: 0; color: var(--muted); }
+
+    .topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .cycle-note { display: inline-flex; gap: 8px; align-items: center; margin-top: 20px; padding: 8px 12px; border: 1px solid #dce8df; border-radius: 999px; background: #f0f7f2; color: #42614c; font-size: 12px; }
+    .cycle-note strong { color: var(--green); }
+
+    .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 26px 0 22px; }
+    .card, .panel { border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow); }
+    .card { min-height: 112px; padding: 18px 19px; }
+    .card-label { color: var(--muted); font-size: 12px; }
+    .card-value { margin-top: 8px; font-size: clamp(22px, 2.5vw, 29px); font-weight: 720; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .card-hint { margin-top: 2px; color: #9aa39d; font-size: 11px; }
+
+    .panel { overflow: hidden; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tab, .export, .add-toggle, .save-button, .cancel-button, select, input {
+      min-height: 38px; border: 1px solid var(--line); border-radius: 8px; background: #fff;
+      color: var(--ink); font: inherit;
+    }
+    .tab { padding: 0 13px; cursor: pointer; color: #67736b; font-size: 12px; font-weight: 650; }
+    .tab[aria-selected="true"] { border-color: #b7d7c2; background: var(--green-soft); color: var(--green); }
+    .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .filters select, .filters input { padding: 0 11px; outline: none; }
+    .filters select:focus, .filters input:focus { border-color: #78aa89; box-shadow: 0 0 0 3px #e6f2e9; }
+    .filters input { width: 190px; }
+    .export { padding: 0 13px; cursor: pointer; font-size: 12px; font-weight: 650; }
+    .export:hover, .tab:hover, .add-toggle:hover { border-color: #b7d7c2; }
+    .add-toggle, .save-button { padding: 0 14px; cursor: pointer; background: var(--green); border-color: var(--green); color: #fff; font-size: 12px; font-weight: 700; }
+    .add-toggle:hover, .save-button:hover { background: #1b603d; }
+
+    .entry-panel { padding: 19px 20px; border-bottom: 1px solid var(--line); background: #fbfcfb; }
+    .entry-panel[hidden] { display: none; }
+    .entry-heading { margin: 0 0 13px; font-size: 15px; }
+    .entry-grid { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 5px; color: #58665d; font-size: 11px; font-weight: 650; }
+    .field input, .field select { width: 100%; padding: 0 10px; outline: none; }
+    .field input:focus, .field select:focus { border-color: #78aa89; box-shadow: 0 0 0 3px #e6f2e9; }
+    .calculation { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 12px; border: 1px solid #e4ebe5; border-radius: 8px; background: #fff; color: #627067; font-size: 11px; }
+    .calculation strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .form-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+    .cancel-button { padding: 0 13px; cursor: pointer; font-size: 12px; font-weight: 650; }
+    .form-message { margin: 0; color: var(--green); font-size: 12px; }
+    .form-message.error { color: #a13d35; }
+
+    .table-meta { display: flex; justify-content: space-between; gap: 12px; padding: 12px 20px; color: var(--muted); font-size: 12px; }
+    .table-wrap { overflow: auto; max-height: 62vh; }
+    table { width: 100%; min-width: 1190px; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+    th { position: sticky; z-index: 1; top: 0; padding: 12px 11px; border-bottom: 1px solid var(--line); background: #f8faf8; color: #66736a; text-align: left; font-size: 10px; font-weight: 750; letter-spacing: .055em; text-transform: uppercase; white-space: nowrap; }
+    td { padding: 11px; border-bottom: 1px solid #edf0ed; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tbody tr:hover { background: #fafcfb; }
+    td.num, th.num { text-align: right; }
+    td.week { color: #42534a; font-weight: 700; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; }
+    .badge::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+    .putih { background: #f0f2f1; color: #657069; }
+    .kuning { background: #fff5d8; color: #987315; }
+    .abu { background: #e9edef; color: #53636b; }
+    td.note { max-width: 300px; overflow: hidden; color: #68756c; text-overflow: ellipsis; }
+    .delete-button { min-height: 30px; padding: 0 9px; border: 1px solid #eccbc7; border-radius: 7px; background: #fff7f5; color: #a13d35; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; }
+    .delete-button:hover { border-color: #d89d95; background: #fdece8; }
+    th.action, td.action { text-align: center; }
+    .empty { padding: 40px 20px; color: var(--muted); text-align: center; }
+    .footnote { margin: 13px 2px 0; color: #89938c; font-size: 11px; }
+
+    @media (max-width: 800px) {
+      .page { padding: 25px 16px 36px; }
+      .topline { display: block; }
+      .cycle-note { margin-top: 13px; }
+      .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+      .card { min-height: 100px; padding: 15px; }
+      .toolbar { align-items: stretch; padding: 14px; }
+      .filters { width: 100%; }
+      .filters input { flex: 1; min-width: 120px; }
+      .table-meta { padding: 11px 14px; }
+      .entry-panel { padding: 15px; }
+      .entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 430px) { .entry-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topline">
+      <div>
+        <div class="eyebrow">Dashboard inventori</div>
+        <h1>Monitoring Stok Netfoam Reuse</h1>
+        <p class="subtitle">Pencatatan dan kontrol stok reuse berdasarkan siklus warna.</p>
+      </div>
+      <div class="cycle-note"><strong>Siklus rotasi</strong> Putih <span aria-hidden="true">→</span> Kuning <span aria-hidden="true">→</span> Abu-abu</div>
+    </header>
+
+    <section class="summary" aria-label="Ringkasan stok">
+      <article class="card"><div class="card-label">Total stok sebelum seleksi</div><div class="card-value" id="total-stock">–</div><div class="card-hint">Stok awal + stok masuk</div></article>
+      <article class="card"><div class="card-label">Stok bagus siap pakai</div><div class="card-value" id="good-stock">–</div><div class="card-hint">Setelah proses seleksi</div></article>
+      <article class="card"><div class="card-label">Netfoam reuse disimpan</div><div class="card-value" id="reuse-saved">–</div><div class="card-hint">Dialokasikan ke siklus berikutnya</div></article>
+      <article class="card"><div class="card-label">Minggu tercatat</div><div class="card-value" id="record-count">–</div><div class="card-hint">Baris dengan data stok</div></article>
+    </section>
+
+    <section class="panel" aria-label="Data stok mingguan">
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="Pilih sheet Excel">
+          <button class="tab" id="tab-archive" role="tab" aria-selected="true" data-sheet="archive">Pendataan Netfoam Reuse (2)</button>
+          <button class="tab" id="tab-main" role="tab" aria-selected="false" data-sheet="main">Pendataan Netfoam Reuse</button>
+        </div>
+        <div class="filters">
+          <select id="year-filter" aria-label="Filter tahun"><option value="">Semua tahun</option></select>
+          <select id="color-filter" aria-label="Filter siklus warna">
+            <option value="">Semua warna</option><option>Putih</option><option>Kuning</option><option>Abu</option>
+          </select>
+          <input id="search" type="search" placeholder="Cari minggu atau catatan" aria-label="Cari minggu atau catatan">
+          <button class="add-toggle" id="add-toggle" type="button" aria-expanded="false" aria-controls="entry-panel">+ Tambah data</button>
+          <button class="export" id="export" type="button">Unduh CSV</button>
+        </div>
+      </div>
+      <section class="entry-panel" id="entry-panel" aria-labelledby="entry-heading" hidden>
+        <h2 class="entry-heading" id="entry-heading">Tambah data stok mingguan</h2>
+        <form id="entry-form">
+          <div class="entry-grid">
+            <label class="field">Tahun
+              <input name="year" type="number" min="2000" max="2100" step="1" required>
+            </label>
+            <label class="field">Minggu ke-
+              <input name="week" type="number" min="1" max="53" step="1" placeholder="Contoh: 44" required>
+            </label>
+            <label class="field">Siklus warna
+              <select name="color" required>
+                <option value="">Pilih warna</option><option>Putih</option><option>Kuning</option><option>Abu</option>
+              </select>
+            </label>
+            <label class="field">Stok awal gudang
+              <input name="opening" type="number" min="0" step="1" value="0" required>
+            </label>
+            <label class="field">Masuk dari kebun
+              <input name="incoming" type="number" min="0" step="1" value="0" required>
+            </label>
+            <label class="field">Jumlah reject
+              <input name="reject" type="number" min="0" step="1" value="0" required>
+            </label>
+            <label class="field">Rencana bagging
+              <input name="bagging" type="number" min="0" step="1" value="0" required>
+            </label>
+            <div class="calculation" aria-live="polite">
+              <span>Total stok: <strong id="preview-total">0</strong></span>
+              <span>Stok bagus: <strong id="preview-good">0</strong></span>
+              <span>Netfoam baru: <strong id="preview-new">0</strong></span>
+              <span>Reuse disimpan: <strong id="preview-reuse">0</strong></span>
+            </div>
+            <div class="form-actions">
+              <button class="save-button" type="submit">Simpan data</button>
+              <button class="cancel-button" id="cancel-entry" type="button">Batal</button>
+              <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </form>
+      </section>
+      <div class="table-meta"><span id="sheet-title">Pendataan Netfoam Reuse (2)</span><span id="row-count">0 baris</span></div>
+      <p class="form-message error" id="storage-warning" role="alert" hidden></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Tahun</th><th>Minggu</th><th>Siklus warna</th>
+            <th class="num">Stok awal</th><th class="num">Masuk dari kebun</th>
+            <th class="num">Total sebelum seleksi</th><th class="num">Reject</th>
+            <th class="num">Stok bagus</th><th class="num">Rencana bagging</th>
+            <th class="num">Netfoam baru</th><th class="num">Reuse disimpan</th>
+            <th class="num">Sisa akhir</th><th>Catatan alokasi</th><th class="action">Aksi</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>Tidak ada data yang cocok dengan filter.</div>
+      </div>
+    </section>
+    <p class="footnote">Data ditampilkan dari workbook “Monitoring Stock Reuse di Gudang”. Nilai kosong pada Excel tetap ditampilkan sebagai “–”. Data baru tersimpan di browser ini dan tidak mengubah file Excel asli.</p>
+  </main>
+
+  <script>
+    const columns = ["Tahun", "Minggu", "Siklus warna", "Stok awal", "Masuk dari kebun", "Total sebelum seleksi", "Reject", "Stok bagus", "Rencana bagging", "Netfoam baru", "Reuse disimpan", "Sisa akhir", "Catatan alokasi"];
+    const archiveRows = [
+      [2026, "M36", "Putih", 0, 100000, 100000, 20000, 80000, 90000, 10000, 0, 0, "Gunakan 10000,0 Netfoam Baru"],
+      [2026, "M37", "Kuning", 0, 100000, 100000, 20000, 80000, 70000, 0, 10000, 10000, "Simpan 10000,0 Reuse untuk Siklus Kuning Berikutnya"],
+      [2026, "M38", "Abu", 0, 100000, 100000, 15000, 85000, 80000, 0, 5000, 5000, "Simpan 5000,0 Reuse untuk Siklus Abu Berikutnya"],
+      [2026, "M39", "Putih", 0, 100000, 100000, 20000, 80000, 80000, 0, 0, 0, "Stok Reuse Tepat Habis"],
+      [2026, "M40", "Kuning", 0, 90000, 100000, 10000, 90000, 85000, 0, 5000, 5000, "Simpan 5000,0 Reuse untuk Siklus Kuning Berikutnya"],
+      [2026, "M41", "Abu", 5000, 80000, 85000, 15000, 70000, 80000, 10000, 0, 0, "Gunakan 10000,0 Netfoam Baru"],
+      [2026, "M42", "Putih", 0, 100000, 100000, 15000, 85000, 75000, 0, 10000, 10000, "Simpan 10000,0 Reuse untuk Siklus Putih Berikutnya"],
+      [2026, "M43", "Kuning", 5000, 95000, 100000, 10000, 90000, 90000, 0, 0, 0, "Stok Reuse Tepat Habis"],
+      [2026, "M44", "Abu", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2026, "M45", "Putih", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2026, "M46", "Kuning", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2026, "M47", "Abu", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2026, "M48", "Putih", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2026, "M49", "Kuning", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2026, "M50", "Abu", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2026, "M51", "Putih", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2026, "M52", "Kuning", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2026, "M53", "Abu", null, null, 0, null, 0, null, 0, 0, 0, ""],
+      [2027, "M1", "Putih"], [2027, "M1", "Kuning"], [2027, "M21", "Abu"],
+      [2027, "M22", "Putih"], [2027, "M23", "Kuning"], [2027, "M24", "Abu"],
+      [2027, "M25", "Putih"], [2027, "M26", "Kuning"], [2027, "M27", "Abu"],
+      [2027, "M28", "Putih"], [2027, "M29", "Kuning"], [2027, "M30", "Abu"],
+      [2027, "M31", "Putih"], [2027, "M32", "Kuning"], [2027, "M33", "Abu"],
+      [2027, "M34", "Putih"], [2027, "M35", "Kuning"], [2027, "M36", "Abu"],
+      [2027, "M37", "Putih"], [2027, "M38", "Kuning"], [2027, "M39", "Abu"],
+      [2027, "M40", "Putih"], [2027, "M41", "Kuning"], [2027, "M42", "Abu"],
+      [2027, "M43", "Putih"], [2027, "M44", "Kuning"], [2027, "M45", "Abu"],
+      [2027, "M46", "Putih"], [2027, "M47", "Kuning"], [2027, "M48", "Abu"],
+      [2027, "M49", "Putih"], [2027, "M50", "Kuning"], [2027, "M51", "Abu"],
+      [2027, "M52", "Putih"], [2027, "M53", "Kuning"]
+    ];
+
+    const mainRows = [
+      [null, "M1", "Putih", 0, 100000, 100000, 20000, 80000, 90000, 10000, 0, 0, "Gunakan 10000,0 Netfoam Baru"],
+      [null, "M2", "Kuning", 0, 100000, 100000, 20000, 80000, 70000, 0, 10000, 10000, "Simpan 10000,0 Reuse untuk Siklus Kuning Berikutnya"],
+      [null, "M3", "Abu", 0, 100000, 100000, 15000, 85000, 80000, 0, 5000, 5000, "Simpan 5000,0 Reuse untuk Siklus Abu Berikutnya"],
+      [null, "M4", "Putih", 0, 100000, 100000, 20000, 80000, 80000, 0, 0, 0, "Stok Reuse Tepat Habis"],
+      [null, "M5", "Kuning", 10000, 90000, 100000, 10000, 90000, 85000, 0, 5000, 5000, "Simpan 5000,0 Reuse untuk Siklus Kuning Berikutnya"],
+      [null, "M6", "Abu", 5000, 80000, 85000, 15000, 70000, 80000, 10000, 0, 0, "Gunakan 10000,0 Netfoam Baru"],
+      [null, "M7", "Putih", 0, 100000, 100000, 15000, 85000, 75000, 0, 10000, 10000, "Simpan 10000,0 Reuse untuk Siklus Putih Berikutnya"],
+      [null, "M8", "Kuning", 5000, 95000, 100000, 10000, 90000, 90000, 0, 0, 0, "Stok Reuse Tepat Habis"],
+      ...Array.from({ length: 45 }, (_, i) => [null, `M${i + 9}`, ["Putih", "Kuning", "Abu"][(i + 8) % 3]])
+    ];
+
+    const sheets = {
+      archive: { title: "Pendataan Netfoam Reuse (2)", rows: archiveRows },
+      main: { title: "Pendataan Netfoam Reuse", rows: mainRows }
+    };
+    let activeSheet = "archive";
+    const storagePrefix = "netfoam-reuse-added-";
+    const deletedStoragePrefix = "netfoam-reuse-deleted-";
+
+    const formatNumber = value => value == null || value === "" ? "–" : new Intl.NumberFormat("id-ID").format(value);
+    const formatCell = (value, index) => index >= 3 && index <= 11 ? formatNumber(value) : (value == null || value === "" ? "–" : value);
+    const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    const getRowKey = row => `${row[0] ?? ""}|${row[1] ?? ""}|${row[2] ?? ""}`;
+    const showStorageWarning = message => {
+      const warning = document.getElementById("storage-warning");
+      warning.textContent = message;
+      warning.hidden = false;
+    };
+
+    function restoreAddedRows() {
+      Object.entries(sheets).forEach(([key, sheet]) => {
+        try {
+          const saved = localStorage.getItem(storagePrefix + key);
+          if (saved) {
+            const rows = JSON.parse(saved);
+            if (!Array.isArray(rows) || rows.some(row =>
+              !Array.isArray(row) || row.length !== columns.length ||
+              (row[0] != null && !Number.isInteger(row[0])) || typeof row[1] !== "string" ||
+              !["Putih", "Kuning", "Abu"].includes(row[2]))) {
+              throw new Error("Format data tersimpan tidak valid.");
+            }
+            sheet.rows.push(...rows);
+          }
+
+          const deletedSaved = localStorage.getItem(deletedStoragePrefix + key);
+          if (deletedSaved) {
+            const deletedKeys = JSON.parse(deletedSaved);
+            if (!Array.isArray(deletedKeys)) throw new Error("Format daftar hapus tidak valid.");
+            sheet.deletedKeys = new Set(deletedKeys);
+          } else {
+            sheet.deletedKeys = new Set();
+          }
+          sheet.rows = sheet.rows.filter(row => !sheet.deletedKeys.has(getRowKey(row)));
+        } catch (error) {
+          showStorageWarning(`Data tambahan pada sheet "${sheet.title}" tidak dapat dimuat: ${error.message}`);
+        }
+      });
+    }
+
+    function updateYearOptions(selectedYear = "") {
+      const years = [...new Set(sheets[activeSheet].rows.map(row => row[0]).filter(year => year != null))];
+      const yearFilter = document.getElementById("year-filter");
+      yearFilter.innerHTML = `<option value="">Semua tahun</option>${years.map(year => `<option value="${year}">${year}</option>`).join("")}`;
+      yearFilter.value = years.includes(Number(selectedYear)) ? String(selectedYear) : "";
+    }
+
+    function getEntryValues() {
+      const form = document.getElementById("entry-form");
+      return {
+        year: form.elements.year.valueAsNumber,
+        week: form.elements.week.valueAsNumber,
+        opening: form.elements.opening.valueAsNumber,
+        incoming: form.elements.incoming.valueAsNumber,
+        reject: form.elements.reject.valueAsNumber,
+        bagging: form.elements.bagging.valueAsNumber,
+        color: form.elements.color.value
+      };
+    }
+
+    function calculateEntry(values) {
+      const total = values.opening + values.incoming;
+      const good = total - values.reject;
+      const newFoam = Math.max(0, values.bagging - good);
+      const reuse = Math.max(0, good - values.bagging);
+      return { total, good, newFoam, reuse };
+    }
+
+    function updateEntryPreview() {
+      const values = getEntryValues();
+      const numbers = [values.opening, values.incoming, values.reject, values.bagging];
+      if (numbers.some(value => !Number.isFinite(value) || value < 0)) return;
+      const result = calculateEntry(values);
+      document.getElementById("preview-total").textContent = formatNumber(result.total);
+      document.getElementById("preview-good").textContent = formatNumber(Math.max(0, result.good));
+      document.getElementById("preview-new").textContent = formatNumber(result.newFoam);
+      document.getElementById("preview-reuse").textContent = formatNumber(result.reuse);
+    }
+
+    function filteredRows() {
+      const year = document.getElementById("year-filter").value;
+      const color = document.getElementById("color-filter").value;
+      const query = document.getElementById("search").value.trim().toLocaleLowerCase("id");
+      return sheets[activeSheet].rows.filter(row => {
+        const searchText = `${row[0] ?? ""} ${row[1] ?? ""} ${row[2] ?? ""} ${row[12] ?? ""}`.toLocaleLowerCase("id");
+        return (!year || String(row[0] ?? "") === year) &&
+          (!color || row[2] === color) && (!query || searchText.includes(query));
+      });
+    }
+
+    function render() {
+      const rows = filteredRows();
+      const tbody = document.getElementById("rows");
+      document.getElementById("sheet-title").textContent = sheets[activeSheet].title;
+      document.getElementById("row-count").textContent = `${rows.length} baris ditampilkan`;
+      document.getElementById("empty").hidden = rows.length !== 0;
+      tbody.innerHTML = rows.map(row => `<tr>${row.map((value, index) => {
+        if (index === 2) {
+          const colorClass = value === "Abu" ? "abu" : value.toLowerCase();
+          return `<td><span class="badge ${colorClass}">${escapeHTML(value)}</span></td>`;
+        }
+        const className = index === 1 ? "week" : (index >= 3 && index <= 11 ? "num" : (index === 12 ? "note" : ""));
+        return `<td class="${className}"${index === 12 ? ` title="${escapeHTML(value ?? "")}"` : ""}>${escapeHTML(formatCell(value, index))}</td>`;
+      }).join("")}<td class="action"><button class="delete-button" type="button" data-key="${escapeHTML(getRowKey(row))}" aria-label="Hapus ${escapeHTML(`${row[1] ?? ""} ${row[2] ?? ""}`)}">Hapus</button></td></tr>`).join("");
+
+      const recorded = sheets[activeSheet].rows.filter(row => row[3] != null || row[4] != null);
+      const sum = index => recorded.reduce((total, row) => total + (Number(row[index]) || 0), 0);
+      document.getElementById("total-stock").textContent = formatNumber(sum(5));
+      document.getElementById("good-stock").textContent = formatNumber(sum(7));
+      document.getElementById("reuse-saved").textContent = formatNumber(sum(10));
+      document.getElementById("record-count").textContent = formatNumber(recorded.length);
+    }
+
+    function setSheet(key) {
+      activeSheet = key;
+      document.querySelectorAll(".tab").forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.sheet === key)));
+      updateYearOptions();
+      render();
+    }
+
+    document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => setSheet(tab.dataset.sheet)));
+    ["year-filter", "color-filter", "search"].forEach(id => document.getElementById(id).addEventListener("input", render));
+    document.getElementById("rows").addEventListener("click", event => {
+      const button = event.target.closest(".delete-button");
+      if (!button) return;
+
+      const key = button.dataset.key;
+      const row = sheets[activeSheet].rows.find(item => getRowKey(item) === key);
+      if (!row) return;
+      if (!window.confirm(`Hapus data ${row[1] ?? ""} ${row[2] ?? ""}${row[0] != null ? ` tahun ${row[0]}` : ""}?`)) return;
+
+      try {
+        const sheet = sheets[activeSheet];
+        sheet.deletedKeys = sheet.deletedKeys || new Set();
+        sheet.deletedKeys.add(key);
+        localStorage.setItem(deletedStoragePrefix + activeSheet, JSON.stringify([...sheet.deletedKeys]));
+
+        const storageKey = storagePrefix + activeSheet;
+        const savedRows = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        if (Array.isArray(savedRows)) {
+          localStorage.setItem(storageKey, JSON.stringify(savedRows.filter(item => getRowKey(item) !== key)));
+        }
+
+        sheet.rows = sheet.rows.filter(item => getRowKey(item) !== key);
+        updateYearOptions(document.getElementById("year-filter").value);
+        render();
+      } catch (error) {
+        showStorageWarning(`Data tidak dapat dihapus secara permanen: ${error.message}`);
+      }
+    });
+    const entryPanel = document.getElementById("entry-panel");
+    const entryForm = document.getElementById("entry-form");
+    const entryMessage = document.getElementById("form-message");
+    document.getElementById("add-toggle").addEventListener("click", event => {
+      const isOpening = entryPanel.hidden;
+      entryPanel.hidden = !isOpening;
+      event.currentTarget.setAttribute("aria-expanded", String(isOpening));
+      entryMessage.textContent = "";
+      entryMessage.classList.remove("error");
+      if (isOpening && !entryForm.elements.year.value) entryForm.elements.year.value = new Date().getFullYear();
+      updateEntryPreview();
+      if (isOpening) entryForm.elements.week.focus();
+    });
+    document.getElementById("cancel-entry").addEventListener("click", () => {
+      entryPanel.hidden = true;
+      document.getElementById("add-toggle").setAttribute("aria-expanded", "false");
+      entryMessage.textContent = "";
+      entryMessage.classList.remove("error");
+    });
+    entryForm.addEventListener("input", updateEntryPreview);
+    entryForm.addEventListener("change", updateEntryPreview);
+    entryForm.addEventListener("submit", event => {
+      event.preventDefault();
+      entryMessage.textContent = "";
+      entryMessage.classList.remove("error");
+
+      const values = getEntryValues();
+      if (!Number.isInteger(values.year) || values.year < 2000 || values.year > 2100 ||
+          !Number.isInteger(values.week) || values.week < 1 || values.week > 53 ||
+          !values.color || [values.opening, values.incoming, values.reject, values.bagging]
+            .some(value => !Number.isSafeInteger(value) || value < 0)) {
+        entryMessage.textContent = "Periksa kembali tahun, minggu, warna, dan nilai stok.";
+        entryMessage.classList.add("error");
+        return;
+      }
+
+      const week = `M${values.week}`;
+      if (sheets[activeSheet].rows.some(row => row[0] === values.year && row[1] === week && row[2] === values.color)) {
+        entryMessage.textContent = `Data ${week} ${values.color} untuk tahun ${values.year} sudah ada di sheet ini.`;
+        entryMessage.classList.add("error");
+        return;
+      }
+
+      const result = calculateEntry(values);
+      if (Object.values(result).some(value => !Number.isSafeInteger(value))) {
+        entryMessage.textContent = "Jumlah stok terlalu besar untuk dihitung dengan aman.";
+        entryMessage.classList.add("error");
+        return;
+      }
+      if (result.good < 0) {
+        entryMessage.textContent = "Jumlah reject tidak boleh melebihi total stok.";
+        entryMessage.classList.add("error");
+        return;
+      }
+
+      let note = "Stok Reuse Tepat Habis";
+      if (result.newFoam > 0) note = `Gunakan ${formatNumber(result.newFoam)} Netfoam Baru`;
+      if (result.reuse > 0) note = `Simpan ${formatNumber(result.reuse)} Reuse untuk Siklus ${values.color} Berikutnya`;
+      const row = [values.year, week, values.color, values.opening, values.incoming, result.total,
+        values.reject, result.good, values.bagging, result.newFoam, result.reuse, result.reuse, note];
+      const storageKey = storagePrefix + activeSheet;
+      let savedRows;
+      try {
+        savedRows = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        if (!Array.isArray(savedRows)) throw new Error("Data tersimpan bukan daftar baris.");
+        localStorage.setItem(storageKey, JSON.stringify([...savedRows, row]));
+      } catch (error) {
+        entryMessage.textContent = `Data tidak tersimpan. Periksa izin penyimpanan browser lalu coba lagi. (${error.message})`;
+        entryMessage.classList.add("error");
+        return;
+      }
+
+      sheets[activeSheet].rows.push(row);
+      updateYearOptions(values.year);
+      document.getElementById("color-filter").value = "";
+      document.getElementById("search").value = "";
+      render();
+      entryForm.reset();
+      entryMessage.textContent = `Data ${week} ${values.color} berhasil disimpan di browser.`;
+      document.getElementById("add-toggle").setAttribute("aria-expanded", "true");
+      entryForm.elements.year.value = values.year;
+      updateEntryPreview();
+    });
+    document.getElementById("export").addEventListener("click", () => {
+      const csvRows = [columns, ...filteredRows().map(row => columns.map((_, index) => row[index] ?? ""))];
+      const csv = "\uFEFF" + csvRows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${sheets[activeSheet].title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    restoreAddedRows();
+    setSheet(activeSheet);
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Excel
+*.xls
+*.xlsx
+*.xlsm
+*.xlsb
+~$*
+
+# Python
+.venv/
+__pycache__/
