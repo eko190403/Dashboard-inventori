@@ -21,6 +21,7 @@
       --canvas: #f4f6f3; --paper: #ffffff; --sunken: #f7f9f6; --ink: #17231c; --ink-2: #56635b; --line: #e2e8e2; --line-2: #c5cfc7;
       --brand: #1c6b45; --brand-hover: #155637; --on-brand: #ffffff; --brand-soft: #e6f2ea; --brand-ink: #185c3b;
       --good: #1f8a5b; --plus: #2a78d6; --minus: #d9652b;
+      --pg1: #5b4bb8; --on-pg1: #ffffff; --pg2: #c98500; --on-pg2: #17231c;
       --warn-bg: #fff1e6; --warn-ink: #8f3f10; --info-bg: #e8f1fc; --info-ink: #1b4f91;
       --danger: #b3362b; --danger-bg: #fdeeec;
       --sw-putih: #ffffff; --sw-kuning: #f0bd27; --sw-abu: #8d979c; --sw-ring: #a7b1aa;
@@ -31,6 +32,7 @@
       --canvas: #0f1512; --paper: #17201b; --sunken: #1c2620; --ink: #e9efeb; --ink-2: #a3b0a8; --line: #2a362f; --line-2: #45534b;
       --brand: #3fa873; --brand-hover: #55ba87; --on-brand: #08140d; --brand-soft: #1d3428; --brand-ink: #82d3a8;
       --good: #2f9e6b; --plus: #3987e5; --minus: #d95926;
+      --pg1: #6f62d8; --on-pg1: #ffffff; --pg2: #c98500; --on-pg2: #17231c;
       --warn-bg: #3a2417; --warn-ink: #f6b48c; --info-bg: #182c45; --info-ink: #9cc6f7;
       --danger: #f08a80; --danger-bg: #3a1f1d;
       --sw-putih: #f4f6f5; --sw-kuning: #e5b32a; --sw-abu: #8d979c; --sw-ring: #66736b;
@@ -114,18 +116,19 @@
     .kpi-value { margin-top: 2px; font-size: clamp(21px, 2.1vw, 28px); font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
     .kpi-hint { color: var(--ink-2); font-size: 13px; }
 
-    .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .chart { min-width: 0; padding: 20px 22px 14px; }
     .chart h2, .table-head h2 { font-size: 16px; letter-spacing: -.01em; }
     .chart-sub { color: var(--ink-2); font-size: 13px; }
     .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 4px; color: var(--ink-2); font-size: 13px; }
     .legend span { display: inline-flex; align-items: center; gap: 7px; }
     .legend i { width: 12px; height: 12px; border-radius: 3px; }
-    .legend i.tick { width: 16px; height: 3px; border-radius: 0; background: var(--ink); }
     .plot { position: relative; overflow-x: auto; overflow-y: hidden; }
     .plot svg { display: block; }
     .plot text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
     .plot text.val { fill: var(--ink); font-weight: 600; }
+    .plot text.on1 { fill: var(--on-pg1); font-weight: 600; }
+    .plot text.on2 { fill: var(--on-pg2); font-weight: 600; }
     .plot .grid-line { stroke: var(--line); }
     .plot .base { stroke: var(--line-2); }
     .hit { fill: transparent; }
@@ -146,8 +149,15 @@
     .table-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
     .table-wrap { position: relative; overflow: auto; max-height: 70vh; }
     table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
-    th { position: sticky; top: 0; z-index: 2; padding: 0; border-bottom: 1px solid var(--line-2); background: var(--sunken); color: var(--ink-2); font-size: 13px; font-weight: 600; text-align: left; vertical-align: bottom; }
+    thead { position: sticky; top: 0; z-index: 3; }
+    th { padding: 0; border-bottom: 1px solid var(--line-2); background: var(--sunken); color: var(--ink-2); font-size: 13px; font-weight: 600; text-align: left; vertical-align: bottom; }
     th > button, th > span { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; background: none; font-weight: 600; text-align: inherit; line-height: 1.25; }
+    th.group { border-left: 1px solid var(--line-2); border-right: 1px solid var(--line-2); border-bottom-color: var(--line); text-align: center; }
+    th > span { min-height: 0; }
+    th.group > span { min-height: 0; padding-bottom: 6px; }
+    th.sub > button { min-height: 0; }
+    .g1 { border-left: 1px solid var(--line-2); }
+    .g3 { border-right: 1px solid var(--line-2); font-weight: 700; }
     th > button { cursor: pointer; }
     th > button:hover { color: var(--ink); }
     th > button:focus-visible { outline-offset: -3px; }
@@ -158,15 +168,19 @@
     tbody tr:last-child td { border-bottom: 0; }
     .num { text-align: right; }
     td.week { font-weight: 700; }
+    td.week .sw { display: none; }
+    th.week, td.week { position: sticky; left: 0; z-index: 1; border-right: 1px solid var(--line); background: var(--paper); }
+    th.week, tfoot td.week { background: var(--sunken); }
     td.week small { color: var(--ink-2); font-size: 13px; font-weight: 400; }
     th.act, td.act { text-align: right; }
     td.act { position: sticky; right: 0; background: var(--paper); }
-    th.act { right: 0; z-index: 3; }
+    th.act { position: sticky; right: 0; z-index: 1; }
     tfoot td.act { background: var(--sunken); }
     tr.blank td { color: var(--ink-2); }
-    tr.flash td { animation: flash 2s ease-out; }
+    tbody tr.flash td { animation: flash 2s ease-out; }
     @keyframes flash { from { background: var(--brand-soft); } }
-    tfoot td { position: sticky; bottom: 0; border-top: 1px solid var(--line-2); border-bottom: 0; background: var(--sunken); font-weight: 700; }
+    tfoot { position: sticky; bottom: 0; z-index: 2; }
+    tfoot td { border-top: 1px solid var(--line-2); border-bottom: 0; background: var(--sunken); font-weight: 700; }
     .chip { display: inline-flex; padding: 2px 9px; border-radius: 99px; background: var(--sunken); color: var(--ink-2); font-size: 13px; font-weight: 600; }
     .chip.plus { background: var(--info-bg); color: var(--info-ink); }
     .chip.minus { background: var(--warn-bg); color: var(--warn-ink); }
@@ -185,7 +199,6 @@
     .dlg-head h2 { font-size: 19px; letter-spacing: -.01em; }
     .dlg-body { display: grid; gap: 16px; padding: 4px 24px 20px; }
     .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .field { display: grid; gap: 5px; align-content: start; font-size: 14px; font-weight: 600; }
     .field .control { width: 100%; min-height: 46px; font-size: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
     .field .control:disabled { background: var(--sunken); color: var(--ink-2); border-color: var(--line); opacity: 1; }
@@ -200,12 +213,26 @@
     .form-error { color: var(--danger); font-size: 14px; font-weight: 600; }
     .dlg-foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--line); background: var(--paper); }
 
+    .import-start { display: grid; gap: 14px; min-width: 0; }
+    .import-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .drop { display: grid; justify-items: center; gap: 8px; padding: 28px 20px; border: 2px dashed var(--line-2); border-radius: 14px; text-align: center; }
+    .drop.over { border-color: var(--brand); background: var(--brand-soft); }
+    .drop .btn { margin-top: 6px; }
+    #import-name { overflow-wrap: anywhere; color: var(--ink); }
+    .check { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; cursor: pointer; }
+    .check input { width: 18px; height: 18px; flex: none; accent-color: var(--brand); }
+    .import-list { max-height: 260px; margin: 0; padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 12px; list-style: none; font-size: 14px; }
+    .import-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+    .import-list li:first-child { border-top: 0; }
+    .import-list p { color: var(--ink-2); font-size: 13px; }
+    .import-list .chip { flex: none; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
     .toast { position: fixed; left: 50%; bottom: 22px; z-index: 70; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 24px); padding: 12px 18px; border-radius: 12px; background: var(--ink); color: var(--canvas); box-shadow: var(--shadow-lg); font-size: 14px; transform: translateX(-50%); }
     .toast button { min-height: 32px; padding: 0 6px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
     .toast button:focus-visible { outline-color: var(--canvas); }
 
     @media (max-width: 1080px) {
-      .status, .charts { grid-template-columns: minmax(0, 1fr); }
+      .status { grid-template-columns: minmax(0, 1fr); }
       .kpis { grid-template-columns: repeat(6, 1fr); }
       .kpi { grid-column: span 2; }
       .kpi:nth-child(n+4) { grid-column: span 3; border-top: 1px solid var(--line); }
@@ -214,7 +241,9 @@
     @media (max-width: 760px) {
       .page { padding: 18px 14px 40px; }
       .actions { width: 100%; }
-      .actions .primary { flex: 1; }
+      .actions > .btn:not(.icon) { flex: 1; padding: 0 8px; }
+      .import-row { align-items: stretch; flex-direction: column; }
+      .dlg-foot { flex-wrap: wrap; }
       .kpis { grid-template-columns: 1fr 1fr; }
       .kpi, .kpi:nth-child(n+4) { grid-column: auto; padding: 14px 16px; border-top: 1px solid var(--line); }
       .kpi:first-child { grid-column: 1 / -1; border-top: 0; }
@@ -232,21 +261,19 @@
       .seg button { flex: 1; justify-content: center; padding: 0 6px; }
       .table-head { padding: 14px; }
       .table-tools .btn { flex: 1; }
-      .table-wrap { max-height: none; }
-      table, tbody, tr, td { display: block; }
-      thead, tfoot { display: none; }
-      tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; padding: 14px; border-bottom: 1px solid var(--line); }
-      tbody tr:last-child { border-bottom: 0; }
-      tbody tr td, tbody tr td.num { padding: 0; border: 0; text-align: left; white-space: normal; }
-      tbody tr:hover td { background: none; }
-      td.gap { display: none; }
-      td.num::before { display: block; content: attr(data-label); color: var(--ink-2); font-size: 13px; }
-      td.week { font-size: 17px; }
-      tbody tr td.c { grid-column: span 2; text-align: right; }
-      td.state, td.act { grid-column: 1 / -1; }
-      td.act { position: static; }
-      .row-actions { display: flex; }
-      .row-actions .mini { flex: 1; height: 42px; border-color: var(--line-2); }
+      .table-wrap { max-height: 75vh; max-height: 75dvh; }
+      table { font-size: 13px; }
+      th { font-size: 12px; }
+      th > button, th > span { padding: 8px 10px; }
+      .num > button { min-width: 78px; }
+      td { padding: 7px 10px; }
+      tbody tr:nth-child(even) td { background: var(--sunken); }
+      td.week small { display: block; font-size: 12px; line-height: 1.2; }
+      td.week .sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+      /* Kolom aksi ikut bergeser agar angka mendapat ruang, kecuali tombol Isi pada baris kosong. */
+      th.act, td.act { position: static; }
+      tr.blank td.act { position: sticky; right: 0; z-index: 1; }
+      .row-actions .mini { min-width: 40px; height: 40px; }
       .grid { grid-template-columns: 1fr 1fr; }
       .grid .wide { grid-column: 1 / -1; }
       .calc { grid-template-columns: 1fr 1fr; gap: 10px 0; }
@@ -256,12 +283,16 @@
       .dlg-foot { padding: 12px 18px; }
       .dlg-foot .btn { flex: 1; }
     }
+    @media (max-width: 380px) { .actions > .btn:not(.icon) svg { display: none; } }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    @page { size: A4 landscape; margin: 10mm; }
     @media print {
       .actions, .filters, .sheets, .table-tools, .next .btn, th.act, td.act, .toast, .tip, .skip { display: none !important; }
       .page { padding: 0; }
       .table-wrap { max-height: none; overflow: visible; }
-      th, tfoot td { position: static; }
+      thead, tfoot, th.week, td.week { position: static; }
+      .plot { overflow: hidden; }
+      .plot svg { max-width: 100%; height: auto; }
       table { font-size: 10px; }
       td, th > button, th > span { padding: 4px; }
       .panel { break-inside: avoid; box-shadow: none; }
@@ -278,6 +309,7 @@
         <p class="lead">Siklus rotasi: Putih → Kuning → Abu-abu</p>
       </div>
       <div class="actions">
+        <button class="btn" id="import" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Impor Excel</button>
         <button class="btn primary" id="add" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah data</button>
         <button class="btn icon" id="theme" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
         <div class="menu">
@@ -314,8 +346,8 @@
       <div class="charts">
         <section class="panel chart">
           <h2>Stok bagus dan rencana bagging</h2>
-          <p class="chart-sub">Jumlah netfoam per minggu</p>
-          <div class="legend"><span><i style="background:var(--good)"></i>Stok bagus</span><span><i class="tick"></i>Rencana bagging</span></div>
+          <p class="chart-sub">Jumlah netfoam per minggu. Angka di atas batang rencana adalah total PG 1 + PG 2.</p>
+          <div class="legend"><span><i style="background:var(--good)"></i>Stok bagus</span><span><i style="background:var(--pg1)"></i>Rencana PG 1</span><span><i style="background:var(--pg2)"></i>Rencana PG 2</span><span id="legend-unsplit"><i style="background:var(--line-2)"></i>Rencana belum dibagi per PG</span></div>
           <div class="plot" id="chart-stock"></div>
         </section>
         <section class="panel chart">
@@ -335,7 +367,7 @@
           </div>
         </div>
         <div class="table-wrap" tabindex="0" role="region" aria-labelledby="table-title">
-          <table id="table"><thead><tr id="head"></tr></thead><tbody id="rows"></tbody><tfoot id="total"></tfoot></table>
+          <table id="table"><thead id="head"></thead><tbody id="rows"></tbody><tfoot id="total"></tfoot></table>
           <div class="none" id="empty" hidden><p>Tidak ada data yang cocok dengan filter.</p><button class="btn" id="empty-clear" type="button">Tampilkan semua data</button></div>
         </div>
       </section>
@@ -352,12 +384,17 @@
           <label class="field">Minggu ke-<input class="control" name="week" type="number" inputmode="numeric" min="1" max="53"></label>
           <label class="field wide">Siklus warna<select class="control" name="color"><option value="">Pilih warna</option><option>Putih</option><option>Kuning</option><option>Abu</option></select></label>
         </div>
-        <div class="grid two">
+        <div class="grid">
           <div class="field"><label for="f-opening">Stok awal gudang</label><input class="control" id="f-opening" name="opening" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="carry"><div class="hint" id="carry"></div></div>
           <label class="field"><span id="incoming-label"></span><input class="control" name="incoming" inputmode="numeric" autocomplete="off" placeholder="0"></label>
-          <label class="field">Jumlah reject<input class="control" name="reject" inputmode="numeric" autocomplete="off" placeholder="0"></label>
-          <label class="field">Rencana bagging<input class="control" name="bagging" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+          <label class="field wide">Jumlah reject<input class="control" name="reject" inputmode="numeric" autocomplete="off" placeholder="0"></label>
         </div>
+        <div class="grid">
+          <label class="field">Rencana PG 1<input class="control" name="pg1" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="pg-hint"></label>
+          <label class="field">Rencana PG 2<input class="control" name="pg2" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="pg-hint"></label>
+          <label class="field wide">Total rencana bagging<input class="control" name="bagging" disabled></label>
+        </div>
+        <p class="hint" id="pg-hint" hidden></p>
         <div class="calc">
           <div><span>Total stok</span><output id="p-total">0</output></div>
           <div><span>Stok bagus</span><output id="p-good">0</output></div>
@@ -368,6 +405,32 @@
       </div>
       <div class="dlg-foot"><button class="btn" type="button" data-close>Batal</button><button class="btn primary" type="submit">Simpan data</button></div>
     </form>
+  </dialog>
+  <dialog id="import-dlg" aria-labelledby="import-title">
+    <div class="dlg-head"><h2 id="import-title">Impor data dari Excel</h2><button class="btn icon" type="button" data-close aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlg-body">
+      <div id="import-start" class="import-start">
+        <div class="import-row">
+          <div><b>Belum punya file?</b><p class="chart-sub">Template untuk sheet <span id="import-target"></span>, sudah berisi minggu yang masih kosong.</p></div>
+          <button class="btn" id="template" type="button">Unduh template</button>
+        </div>
+        <div class="drop" id="drop">
+          <b>Pilih file Excel (.xlsx)</b>
+          <p class="chart-sub">Bisa dari template atau workbook Monitoring Stock Reuse. Seret file ke sini atau pilih dari perangkat.</p>
+          <button class="btn primary" id="import-pick" type="button">Pilih file</button>
+        </div>
+      </div>
+      <div id="import-preview" class="import-start" hidden>
+        <p class="chart-sub">Pratinjau dari <b id="import-name"></b>. Belum ada data yang disimpan.</p>
+        <div class="calc" id="import-counts"></div>
+        <label class="check"><input type="checkbox" id="import-overwrite" checked>Perbarui minggu yang sudah terisi dengan data dari file</label>
+        <p class="chart-sub" id="import-note" aria-live="polite"></p>
+        <ul class="import-list" id="import-list" tabindex="0" aria-label="Rincian impor"></ul>
+      </div>
+      <p class="form-error" id="import-error" role="alert" hidden></p>
+      <input id="import-file" type="file" accept=".xlsx,.xlsm" hidden>
+    </div>
+    <div class="dlg-foot"><button class="btn" id="import-back" type="button" hidden>Pilih file lain</button><button class="btn" type="button" data-close>Batal</button><button class="btn primary" id="import-ok" type="button" hidden>Impor</button></div>
   </dialog>
   <dialog id="confirm" aria-labelledby="confirm-title">
     <div class="dlg-head"><h2 id="confirm-title"></h2></div>
@@ -426,7 +489,7 @@
 
     const COLORS = ["Putih", "Kuning", "Abu"];
     // Indeks kolom setiap baris data.
-    const Y = 0, W = 1, C = 2, OPEN = 3, IN = 4, TOTAL = 5, REJ = 6, GOOD = 7, BAG = 8, NEW = 9, REUSE = 10, END = 11, NOTE = 12;
+    const Y = 0, W = 1, C = 2, OPEN = 3, IN = 4, TOTAL = 5, REJ = 6, GOOD = 7, BAG = 8, NEW = 9, REUSE = 10, END = 11, NOTE = 12, PG1 = 13, PG2 = 14;
     const SHEETS = {
       archive: { title: "Pendataan Netfoam Reuse (2)", incoming: "Masuk dari reuse", needsYear: true, base: archiveRows },
       main: { title: "Pendataan Netfoam Reuse", incoming: "Masuk dari kebun", needsYear: false, base: mainRows }
@@ -440,7 +503,10 @@
     const weekNo = r => Number(r[W].slice(1));
     const order = r => (r[Y] ?? 0) * 100 + weekNo(r);
     const filled = r => r[OPEN] != null || r[IN] != null;
-    const label = r => `${r[W]} ${r[C]}${r[Y] != null ? ` ${r[Y]}` : ""}`;
+    // Kunci penyimpanan tetap memakai "M36"; yang ditampilkan "WK36".
+    const wk = r => `WK${weekNo(r)}`;
+    const split = r => r[PG1] != null && r[PG2] != null;
+    const label = r => `${wk(r)} ${r[C]}${r[Y] != null ? ` ${r[Y]}` : ""}`;
 
     function el(tag, props = {}, ...kids) {
       const node = document.createElement(tag);
@@ -470,9 +536,10 @@
 
     /* ---------- Penyimpanan ---------- */
     function validRow(r) {
-      return Array.isArray(r) && r.length === 13 && (r[Y] == null || Number.isInteger(r[Y])) &&
+      return Array.isArray(r) && (r.length === 13 || r.length === 15) && (r[Y] == null || Number.isInteger(r[Y])) &&
         typeof r[W] === "string" && /^M([1-9]|[1-4]\d|5[0-3])$/.test(r[W]) && COLORS.includes(r[C]) &&
-        r.slice(OPEN, NOTE).every(v => v == null || (Number.isSafeInteger(v) && v >= 0));
+        r.slice(OPEN, NOTE).every(v => v == null || (Number.isSafeInteger(v) && v >= 0)) &&
+        (r[PG1] == null && r[PG2] == null || [r[PG1], r[PG2]].every(v => Number.isSafeInteger(v) && v >= 0) && r[PG1] + r[PG2] === r[BAG]);
     }
     function checkStore(added, deleted) {
       if (!Array.isArray(added) || !added.every(validRow)) throw new Error("format data tidak valid");
@@ -526,12 +593,12 @@
     }
     function mismatch(r) {
       const p = current().prev.get(r);
-      return p && p[END] !== r[OPEN] ? `Stok awal berbeda dari sisa ${p[W]} (${fmt(p[END])})` : "";
+      return p && p[END] !== r[OPEN] ? `Stok awal berbeda dari sisa ${wk(p)} (${fmt(p[END])})` : "";
     }
     function slice() {
       const q = state.q.trim().toLocaleLowerCase("id");
       return current().rows.filter(r => (!state.year || String(r[Y]) === state.year) && (!state.color || r[C] === state.color) &&
-        (!q || `${r[Y] ?? ""} ${r[W]} ${r[C]} ${status(r).text}`.toLocaleLowerCase("id").includes(q)));
+        (!q || `${r[Y] ?? ""} ${wk(r)} ${r[W]} ${r[C]} ${status(r).text}`.toLocaleLowerCase("id").includes(q)));
     }
     function visible(rows) {
       const out = rows.filter(r => state.fill === "all" || filled(r) === (state.fill === "filled"));
@@ -546,7 +613,7 @@
     }
     const columns = () => [
       [W, "Minggu"], [C, "Warna"], [OPEN, "Stok awal"], [IN, current().incoming], [TOTAL, "Total stok"], [REJ, "Reject"],
-      [GOOD, "Stok bagus"], [BAG, "Rencana bagging"], [NEW, "Netfoam baru"], [REUSE, "Reuse disimpan"], [END, "Sisa akhir"]
+      [GOOD, "Stok bagus"], [PG1, "PG 1"], [PG2, "PG 2"], [BAG, "Total rencana bagging"], [NEW, "Netfoam baru"], [REUSE, "Reuse disimpan"], [END, "Sisa akhir"]
     ];
 
     /* ---------- Render ---------- */
@@ -564,9 +631,9 @@
       if (next) {
         const p = s.last[next[C]];
         $("next").replaceChildren(el("h2", { text: "Minggu berikutnya" }),
-          el("div", { class: "next-week" }, `${next[W]}${next[Y] != null ? ` ${next[Y]}` : ""}`, colorTag(next[C])),
-          el("p", { text: p ? `Stok awal ${fmt(p[END])}, dari sisa ${p[W]}.` : "Belum ada sisa dari siklus warna ini." }),
-          el("button", { class: "btn primary", type: "button", text: `Isi data ${next[W]}`, onclick: () => openForm(next) }));
+          el("div", { class: "next-week" }, `${wk(next)}${next[Y] != null ? ` ${next[Y]}` : ""}`, colorTag(next[C])),
+          el("p", { text: p ? `Stok awal ${fmt(p[END])}, dari sisa ${wk(p)}.` : "Belum ada sisa dari siklus warna ini." }),
+          el("button", { class: "btn primary", type: "button", text: `Isi data ${wk(next)}`, onclick: () => openForm(next) }));
       } else {
         $("next").replaceChildren(el("h2", { text: "Minggu berikutnya" }),
           el("div", { class: "next-week", text: "Semua minggu terisi" }),
@@ -575,7 +642,7 @@
       $("balances").replaceChildren(...COLORS.map(c => {
         const r = s.last[c];
         return el("div", { class: "bal" }, colorTag(c), el("div", { class: "bal-value", text: r ? fmt(r[END]) : "–" }),
-          el("div", { class: "bal-hint", text: r ? `Sisa akhir ${r[W]}` : "Belum ada data" }));
+          el("div", { class: "bal-hint", text: r ? `Sisa akhir ${wk(r)}` : "Belum ada data" }));
       }));
     }
     function renderKpis(rows) {
@@ -592,13 +659,14 @@
       $("kpis").replaceChildren(...items.map(([l, v, h]) => el("div", { class: "kpi" },
         el("div", { class: "kpi-label", text: l }), el("div", { class: "kpi-value", text: v }), el("div", { class: "kpi-hint", text: h }))));
     }
+    const numClass = i => `num${i === PG1 ? " g1" : i === BAG ? " g3" : ""}`;
     function renderRow(r, cols) {
       const ok = filled(r), st = status(r), warn = mismatch(r);
-      const nums = ok ? cols.slice(2).map(([i, name]) => el("td", { class: "num", "data-label": name, text: fmt(r[i]) }))
+      const nums = ok ? cols.slice(2).map(([i]) => el("td", { class: numClass(i), text: fmt(r[i]), title: (i === PG1 || i === PG2) && r[i] == null ? "Belum dibagi per PG" : null }))
         : [el("td", { colspan: cols.length - 2, class: "gap" })];
       const cls = `${ok ? "" : "blank"} ${state.flash === keyOf(r) ? "flash" : ""}`.trim();
       return el("tr", { class: cls || null },
-        el("td", { class: "week" }, r[W], r[Y] != null ? el("small", { text: ` ${r[Y]}` }) : null),
+        el("td", { class: "week" }, swatch(r[C]), wk(r), r[Y] != null ? el("small", { text: ` ${r[Y]}` }) : null),
         el("td", { class: "c" }, colorTag(r[C])), ...nums,
         el("td", { class: "state" }, el("span", { class: `chip ${st.kind}`, text: st.text }), warn ? el("span", { class: "mismatch", text: warn }) : null),
         el("td", { class: "act" }, el("div", { class: "row-actions" },
@@ -616,20 +684,25 @@
     function renderTable(all) {
       const rows = visible(all), cols = columns(), done = rows.filter(filled);
       const focusCol = document.activeElement?.dataset?.col;
+      const head = ([i, name], props) => el("th", {
+        scope: "col", class: i === W ? "week" : i >= OPEN ? numClass(i) : null,
+        "aria-sort": state.sort === i ? (state.dir > 0 ? "ascending" : "descending") : null, ...props
+      }, el("button", { type: "button", text: name, "data-col": i, onclick: () => sortBy(i) }));
+      const grouped = [PG1, PG2, BAG], at = cols.findIndex(([i]) => i === PG1), tall = { rowspan: 2 };
       $("head").replaceChildren(
-        ...cols.map(([i, name]) => el("th", {
-          scope: "col", class: i >= OPEN ? "num" : null,
-          "aria-sort": state.sort === i ? (state.dir > 0 ? "ascending" : "descending") : null
-        }, el("button", { type: "button", text: name, "data-col": i, onclick: () => sortBy(i) }))),
-        el("th", { scope: "col" }, el("span", { text: "Status" })),
-        el("th", { scope: "col", class: "act" }, el("span", { text: "Aksi" })));
+        el("tr", {}, ...cols.slice(0, at).map(c => head(c, tall)),
+          el("th", { scope: "colgroup", colspan: grouped.length, class: "group" }, el("span", { text: "Rencana bagging per PG" })),
+          ...cols.slice(at + grouped.length).map(c => head(c, tall)),
+          el("th", { scope: "col", ...tall }, el("span", { text: "Status" })),
+          el("th", { scope: "col", class: "act", ...tall }, el("span", { text: "Aksi" }))),
+        el("tr", {}, ...cols.slice(at, at + grouped.length).map(c => head(c, { class: `${numClass(c[0])} sub` }))));
       if (focusCol != null) $("head").querySelector(`[data-col="${focusCol}"]`)?.focus();
 
       $("rows").replaceChildren(...rows.map(r => renderRow(r, cols)));
       state.flash = null;
       const sum = i => done.reduce((t, r) => t + (r[i] || 0), 0);
-      $("total").replaceChildren(...(done.length ? [el("tr", {}, el("td", { colspan: 2, text: "Total" }),
-        ...cols.slice(2).map(([i]) => el("td", { class: "num", text: i === OPEN || i === END ? "" : fmt(sum(i)) })), el("td"), el("td", { class: "act" }))] : []));
+      $("total").replaceChildren(...(done.length ? [el("tr", {}, el("td", { class: "week", text: "Total" }), el("td"),
+        ...cols.slice(2).map(([i]) => el("td", { class: numClass(i), text: i === OPEN || i === END ? "" : (i === PG1 || i === PG2) && !done.every(split) ? "–" : fmt(sum(i)) })), el("td"), el("td", { class: "act" }))] : []));
       $("table").hidden = !rows.length;
       $("empty").hidden = !!rows.length;
       $("count").textContent = `${rows.length} baris ditampilkan`;
@@ -647,18 +720,18 @@
       const h = Math.abs(y1 - y0), r = Math.min(4, h, w / 2), d = y1 < y0 ? 1 : -1;
       return `M${x} ${y0}V${y1 + d * r}Q${x} ${y1} ${x + r} ${y1}H${x + w - r}Q${x + w} ${y1} ${x + w} ${y1 + d * r}V${y0}Z`;
     }
-    function chart(box, rows, name, [lo, hi], draw, tipRows) {
+    function chart(box, rows, name, [lo, hi], { minBand, top }, draw, tipRows) {
       if (!rows.length) {
         box.replaceChildren(el("div", { class: "none", text: "Belum ada data terisi untuk filter ini." }));
         return;
       }
-      const scroll = box.scrollLeft, M = { l: 58, r: 8, t: 22, b: lo < 0 ? 62 : 46 }, H = 270;
-      const width = Math.max(box.clientWidth, M.l + M.r + rows.length * 34);
+      const scroll = box.scrollLeft, M = { l: 58, r: 8, t: top, b: lo < 0 ? 62 : 46 }, H = 248 + top;
+      const width = Math.max(box.clientWidth, M.l + M.r + rows.length * minBand);
       const step = niceStep(hi - lo);
       const min = Math.floor(lo / step) * step, max = Math.max(Math.ceil(hi / step) * step, min + step);
       const y = v => M.t + (max - v) / (max - min) * (H - M.t - M.b);
       const band = (width - M.l - M.r) / rows.length;
-      const root = svg("svg", { width, height: H, role: "group", "aria-label": name });
+      const root = svg("svg", { width, height: H, viewBox: `0 0 ${width} ${H}`, role: "group", "aria-label": name });
       for (let v = min; v <= max + step / 2; v += step) {
         root.append(svg("line", { x1: M.l, x2: width - M.r, y1: y(v), y2: y(v), class: v === 0 ? "base" : "grid-line" }),
           svg("text", { x: M.l - 8, y: y(v) + 4, "text-anchor": "end" }, compact(v)));
@@ -667,9 +740,9 @@
       rows.forEach((r, i) => {
         const x = M.l + i * band, cx = x + band / 2, tips = tipRows(r);
         const g = svg("g", { class: "band", tabindex: "0", role: "img", "aria-label": `${label(r)}: ${tips.map(t => `${t[1]} ${t[0]}`).join(", ")}` });
-        g.append(svg("rect", { class: "hit", x, y: M.t - 16, width: band, height: H - M.t - M.b + 16 }));
-        draw(g, r, cx, Math.min(24, band * .5), y, i);
-        g.append(svg("text", { x: cx, y: H - 28, "text-anchor": "middle" }, r[W]));
+        g.append(svg("rect", { class: "hit", x, y: 0, width: band, height: H - M.b }));
+        draw(g, r, cx, y, i);
+        g.append(svg("text", { x: cx, y: H - 28, "text-anchor": "middle" }, wk(r)));
         g.append(svg("circle", { cx, cy: H - 18, r: 4.5, fill: `var(--sw-${r[C].toLowerCase()})`, stroke: "var(--sw-ring)" }));
         if (years && (i === 0 || rows[i - 1][Y] !== r[Y])) g.append(svg("text", { x: cx, y: H - 1, "text-anchor": "middle" }, r[Y] ?? ""));
         const show = g.showTip = () => showTip(g, label(r), tips);
@@ -685,20 +758,38 @@
     function renderCharts(rows) {
       hideTip();
       const maxStock = Math.max(1, ...rows.map(r => Math.max(r[GOOD] || 0, r[BAG] || 0)));
-      chart($("chart-stock"), rows, "Stok bagus dan rencana bagging per minggu", [0, maxStock], (g, r, cx, w, y) => {
-        if (r[GOOD] > 0) g.append(svg("path", { d: bar(cx - w / 2, w, y(0), y(r[GOOD])), fill: "var(--good)" }));
-        const ty = y(r[BAG] || 0);
-        g.append(svg("rect", { x: cx - w / 2 - 6, y: ty - 3.5, width: w + 12, height: 7, fill: "var(--paper)" }),
-          svg("rect", { x: cx - w / 2 - 5, y: ty - 1.5, width: w + 10, height: 3, fill: "var(--ink)" }));
-      }, r => [[fmt(r[GOOD]), "stok bagus", "var(--good)"], [fmt(r[BAG]), "rencana bagging", "var(--ink)"]]);
+      $("legend-unsplit").hidden = rows.every(split);
+      chart($("chart-stock"), rows, "Stok bagus dan rencana bagging per PG per minggu", [0, maxStock], { minBand: 148, top: 40 }, (g, r, cx, y) => {
+        const wg = 48, w = 76, gap = 4, x1 = cx - (wg + gap + w) / 2, x2 = x1 + wg + gap;
+        const text = (x, ty, v, cls = "val") => g.append(svg("text", { class: cls, x, y: ty, "text-anchor": "middle" }, v));
+        if (r[GOOD] > 0) g.append(svg("path", { d: bar(x1, wg, y(0), y(r[GOOD])), fill: "var(--good)" }));
+        text(x1 + wg / 2, y(r[GOOD] || 0) - 6, fmt(r[GOOD]));
+
+        const bag = r[BAG] || 0, mid = x2 + w / 2, above = [];
+        const part = (from, to, fill, name, cls) => {
+          const tall = y(from) - y(to), y0 = Math.max(y(to), y(from) - (from > 0 ? 2 : 0));
+          if (to > from) g.append(to === bag ? svg("path", { d: bar(x2, w, y0, y(to)), fill }) : svg("rect", { x: x2, y: y(to), width: w, height: tall, fill }));
+          // Angka yang tidak muat di dalam batang ditulis di atasnya.
+          if (tall >= 18) text(mid, (y(from) + y(to)) / 2 + 4, fmt(to - from), cls);
+          else above.push(`${name}: ${fmt(to - from)}`);
+        };
+        if (split(r)) {
+          part(0, r[PG1], "var(--pg1)", "PG 1", "on1");
+          part(r[PG1], bag, "var(--pg2)", "PG 2", "on2");
+        } else if (bag > 0) g.append(svg("path", { d: bar(x2, w, y(0), y(bag)), fill: "var(--line-2)" }));
+        text(mid, y(bag) - 6, fmt(bag));
+        above.forEach((t, k) => text(mid, y(bag) - 20 - k * 14, t, ""));
+      }, r => [[fmt(r[GOOD]), "stok bagus", "var(--good)"],
+        ...(split(r) ? [[fmt(r[PG1]), "rencana PG 1", "var(--pg1)"], [fmt(r[PG2]), "rencana PG 2", "var(--pg2)"]] : []),
+        [fmt(r[BAG] || 0), split(r) ? "total rencana bagging" : "total rencana, belum dibagi per PG", "var(--ink)"]]);
 
       const net = r => (r[REUSE] || 0) - (r[NEW] || 0), vals = rows.map(net);
-      const hi = Math.max(0, ...vals), lo = Math.min(0, ...vals), iHi = vals.indexOf(hi), iLo = vals.indexOf(lo);
-      chart($("chart-net"), rows, "Kelebihan dan kekurangan stok per minggu", [lo, hi], (g, r, cx, w, y, i) => {
-        const v = vals[i];
+      const hi = Math.max(0, ...vals), lo = Math.min(0, ...vals);
+      chart($("chart-net"), rows, "Kelebihan dan kekurangan stok per minggu", [lo, hi], { minBand: 58, top: 22 }, (g, r, cx, y, i) => {
+        const v = vals[i], w = 24;
         if (!v) { g.append(svg("text", { x: cx, y: y(0) - 6, "text-anchor": "middle" }, "0")); return; }
         g.append(svg("path", { d: bar(cx - w / 2, w, y(0), y(v)), fill: v > 0 ? "var(--plus)" : "var(--minus)" }));
-        if (i === iHi || i === iLo) g.append(svg("text", { class: "val", x: cx, y: v > 0 ? y(v) - 6 : y(v) + 14, "text-anchor": "middle" }, compact(v)));
+        g.append(svg("text", { class: "val", x: cx, y: v > 0 ? y(v) - 6 : y(v) + 14, "text-anchor": "middle" }, fmt(v)));
       }, r => [[fmt(r[REUSE]), "reuse disimpan", "var(--plus)"], [fmt(r[NEW]), "netfoam baru", "var(--minus)"]]);
     }
     function showTip(target, title, rows) {
@@ -734,7 +825,7 @@
 
     /* ---------- Formulir ---------- */
     const dlg = $("dlg"), form = $("form"), F = form.elements;
-    const NUMS = ["opening", "incoming", "reject", "bagging"];
+    const NUMS = ["opening", "incoming", "reject", "pg1", "pg2"];
     let editing = null, openingTouched = false;
     function parse(text) {
       const t = text.trim();
@@ -743,10 +834,20 @@
       return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(t) ? Number(t.replace(/\./g, "")) : NaN;
     }
     const setNum = (n, v) => { F[n].value = v == null ? "" : nf.format(v); };
+    // Data lama yang hanya punya total rencana, belum dibagi per PG.
+    const unsplitEdit = () => !!editing && filled(editing) && !split(editing) && editing[BAG] > 0;
     function calc() {
-      const [o, i, r, b] = NUMS.map(n => parse(F[n].value));
+      const [o, i, r, pg1, pg2] = NUMS.map(n => parse(F[n].value));
+      const keep = unsplitEdit() && !F.pg1.value.trim() && !F.pg2.value.trim();
+      const b = keep ? editing[BAG] : pg1 + pg2;
       const total = o + i, good = total - r;
-      return { o, i, r, b, total, good, fresh: Math.max(0, b - good), reuse: Math.max(0, good - b) };
+      return { o, i, r, b, pg1: keep ? null : pg1, pg2: keep ? null : pg2, total, good, fresh: Math.max(0, b - good), reuse: Math.max(0, good - b) };
+    }
+    function makeRow(year, week, color, opening, incoming, reject, bagging, pg1 = null, pg2 = null) {
+      const total = opening + incoming, good = total - reject;
+      const fresh = Math.max(0, bagging - good), reuse = Math.max(0, good - bagging);
+      const note = fresh ? `Gunakan ${fmt(fresh)} Netfoam Baru` : reuse ? `Simpan ${fmt(reuse)} Reuse untuk Siklus ${color} Berikutnya` : "Stok Reuse Tepat Habis";
+      return [year, `M${week}`, color, opening, incoming, total, reject, good, bagging, fresh, reuse, reuse, note, pg1, pg2];
     }
     const formYear = () => editing ? editing[Y] : F.year.value === "" ? null : Number(F.year.value);
     function carrySource() {
@@ -760,11 +861,14 @@
       if (!openingTouched) setNum("opening", src ? src[END] : 0);
       let hint;
       if (!src) hint = [F.color.value && F.week.value ? "Belum ada sisa dari warna ini." : "Terisi otomatis dari sisa warna yang sama."];
-      else if (parse(F.opening.value) === src[END]) hint = [`Sesuai sisa ${src[W]}.`];
-      else hint = [el("span", { text: `Sisa ${src[W]}: ${fmt(src[END])}` }),
+      else if (parse(F.opening.value) === src[END]) hint = [`Sesuai sisa ${wk(src)}.`];
+      else hint = [el("span", { text: `Sisa ${wk(src)}: ${fmt(src[END])}` }),
         el("button", { class: "link", type: "button", text: "Gunakan", onclick: () => { setNum("opening", src[END]); updateForm(); F.opening.focus(); } })];
       $("carry").replaceChildren(...hint);
       const c = calc(), show = v => Number.isFinite(v) ? fmt(Math.max(0, v)) : "–";
+      F.bagging.value = show(c.b);
+      $("pg-hint").hidden = !unsplitEdit();
+      $("pg-hint").textContent = unsplitEdit() ? `Total sebelumnya ${fmt(editing[BAG])} belum dibagi per PG. Kosongkan PG 1 dan PG 2 untuk mempertahankannya.` : "";
       $("p-total").textContent = show(c.total);
       $("p-good").textContent = show(c.good);
       $("p-new").textContent = show(c.fresh);
@@ -784,7 +888,7 @@
         F.year.value = row[Y] ?? "";
         F.week.value = weekNo(row);
         F.color.value = row[C];
-        if (has) { setNum("opening", row[OPEN] ?? 0); setNum("incoming", row[IN]); setNum("reject", row[REJ]); setNum("bagging", row[BAG]); }
+        if (has) { setNum("opening", row[OPEN] ?? 0); setNum("incoming", row[IN]); setNum("reject", row[REJ]); setNum("pg1", row[PG1]); setNum("pg2", row[PG2]); }
       } else if (s.needsYear) F.year.value = s.rows.filter(filled).at(-1)?.[Y] ?? new Date().getFullYear();
       updateForm();
       dlg.showModal();
@@ -814,11 +918,11 @@
       const bad = NUMS.filter(n => !Number.isSafeInteger(parse(F[n].value)));
       if (bad.length) return fail("Isi jumlah dengan angka bulat, misalnya 10000 atau 10.000.", bad);
       const c = calc();
+      if (!Number.isSafeInteger(c.b)) return fail("Jumlah rencana bagging terlalu besar.", ["pg1", "pg2"]);
       if (!Number.isSafeInteger(c.total)) return fail("Jumlah stok terlalu besar.", ["opening"]);
       if (c.good < 0) return fail(`Reject tidak boleh melebihi total stok (${fmt(c.total)}).`, ["reject"]);
       if (!c.total && !c.b) return fail("Isi stok masuk atau rencana bagging.", ["incoming"]);
-      const note = c.fresh ? `Gunakan ${fmt(c.fresh)} Netfoam Baru` : c.reuse ? `Simpan ${fmt(c.reuse)} Reuse untuk Siklus ${color} Berikutnya` : "Stok Reuse Tepat Habis";
-      const row = [year, `M${week}`, color, c.o, c.i, c.total, c.r, c.good, c.b, c.fresh, c.reuse, c.reuse, note];
+      const row = makeRow(year, week, color, c.o, c.i, c.r, c.b, c.pg1, c.pg2);
       const key = keyOf(row), exists = s.rows.find(r => keyOf(r) === key);
       if (!editing && exists && filled(exists)) return fail(`Data ${label(row)} sudah ada. Gunakan tombol ubah di tabel.`, ["week"]);
       let before;
@@ -870,8 +974,8 @@
     document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
 
     /* ---------- Menu, unduhan, tema ---------- */
-    function download(name, text, type) {
-      const url = URL.createObjectURL(new Blob([text], { type }));
+    function download(name, content, type) {
+      const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
       el("a", { href: url, download: name }).click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
@@ -919,13 +1023,363 @@
     $("print").addEventListener("click", () => window.print());
     $("export").addEventListener("click", () => {
       const cols = columns();
-      const lines = [["Tahun", ...cols.map(c => c[1]), "Status"],
-        ...visible(slice()).map(r => [r[Y] ?? "", ...cols.map(([i]) => i < OPEN || filled(r) ? r[i] ?? "" : ""), status(r).text])];
+      const lines = [["Tahun", ...cols.map(([i, name]) => i === PG1 || i === PG2 ? `Rencana bagging ${name}` : name), "Status"],
+        ...visible(slice()).map(r => [r[Y] ?? "", ...cols.map(([i]) => i === W ? wk(r) : i < OPEN || filled(r) ? r[i] ?? "" : ""), status(r).text])];
       // Titik koma agar langsung terbagi kolom di Excel berbahasa Indonesia.
       const csv = "﻿" + lines.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
       download(`${current().title.replace(/[^a-z0-9]+/gi, "-").replace(/-$/, "").toLowerCase()}.csv`, csv, "text/csv;charset=utf-8");
       toast("CSV diunduh sesuai filter.");
     });
+    /* ---------- Baca dan tulis .xlsx (tanpa library) ---------- */
+    const MAX_FILE = 5e6, MAX_PART = 4e7, MAX_ROWS = 5000;
+    async function unzip(buffer) {
+      const v = new DataView(buffer), bytes = new Uint8Array(buffer);
+      if (buffer.byteLength > 8 && v.getUint32(0) === 0xD0CF11E0) throw new Error("File .xls lama atau file berkata sandi tidak didukung. Simpan sebagai .xlsx tanpa kata sandi.");
+      let end = buffer.byteLength - 22;
+      while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+      if (end < 0) throw new Error("File ini bukan Excel .xlsx yang valid.");
+      const files = new Map();
+      let p = v.getUint32(end + 16, true);
+      for (let n = v.getUint16(end + 10, true); n > 0; n--) {
+        if (v.getUint32(p, true) !== 0x02014b50) throw new Error("Isi file Excel rusak.");
+        const nameLen = v.getUint16(p + 28, true);
+        const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen));
+        files.set(name, { method: v.getUint16(p + 10, true), size: v.getUint32(p + 20, true), at: v.getUint32(p + 42, true) });
+        p += 46 + nameLen + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+      }
+      return async name => {
+        const f = files.get(name);
+        if (!f) return null;
+        const start = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true);
+        const raw = bytes.subarray(start, start + f.size);
+        if (f.method === 0) return new TextDecoder().decode(raw);
+        if (f.method !== 8) throw new Error("Kompresi file Excel tidak didukung.");
+        const reader = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+        const decoder = new TextDecoder();
+        let text = "", total = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return text + decoder.decode();
+          total += value.length;
+          if (total > MAX_PART) { reader.cancel(); throw new Error("Isi file Excel terlalu besar."); }
+          text += decoder.decode(value, { stream: true });
+        }
+      };
+    }
+    const tags = (node, name) => [...node.getElementsByTagNameNS("*", name)];
+    function parseXml(text) {
+      const doc = new DOMParser().parseFromString(text, "application/xml");
+      if (doc.getElementsByTagName("parsererror").length) throw new Error("Isi file Excel rusak.");
+      return doc;
+    }
+    const textOf = node => tags(node, "t").filter(t => t.parentNode.localName !== "rPh").map(t => t.textContent).join("");
+    function colIndex(ref) {
+      let n = 0;
+      for (const ch of ref.match(/^[A-Z]+/)[0]) n = n * 26 + ch.charCodeAt(0) - 64;
+      return n - 1;
+    }
+    // Hasil: [{ name, rows: [{ n: nomor baris, cells: [nilai] }] }]
+    async function readXlsx(buffer) {
+      const read = await unzip(buffer);
+      const wbText = await read("xl/workbook.xml"), relText = await read("xl/_rels/workbook.xml.rels");
+      if (!wbText || !relText) throw new Error("File ini bukan Excel .xlsx yang valid.");
+      const targets = new Map(tags(parseXml(relText), "Relationship").map(r => [r.getAttribute("Id"), r.getAttribute("Target")]));
+      const ssText = await read("xl/sharedStrings.xml");
+      const strings = ssText ? tags(parseXml(ssText), "si").map(textOf) : [];
+      const out = [];
+      for (const s of tags(parseXml(wbText), "sheet")) {
+        const id = s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || s.getAttribute("r:id");
+        const target = targets.get(id) || "";
+        const text = await read(target.startsWith("/") ? target.slice(1) : `xl/${target}`);
+        if (!text) continue;
+        let last = 0;
+        const rows = tags(parseXml(text), "row").slice(0, MAX_ROWS + 1).map(row => {
+          last = Number(row.getAttribute("r")) || last + 1;
+          const cells = [];
+          let next = 0;
+          for (const c of tags(row, "c")) {
+            const ref = c.getAttribute("r"), i = ref ? colIndex(ref) : next;
+            next = i + 1;
+            if (i > 100) continue;
+            const type = c.getAttribute("t"), raw = tags(c, "v")[0]?.textContent;
+            if (type === "inlineStr") cells[i] = textOf(c);
+            else if (raw == null || raw === "") continue;
+            else if (type === "s") cells[i] = strings[Number(raw)] ?? "";
+            else if (type === "str" || type === "e") cells[i] = raw;
+            else cells[i] = Number(raw);
+          }
+          return { n: last, cells };
+        });
+        if (rows.length > MAX_ROWS) throw new Error(`Sheet "${s.getAttribute("name")}" melebihi ${fmt(MAX_ROWS)} baris.`);
+        out.push({ name: s.getAttribute("name"), rows });
+      }
+      return out;
+    }
+
+    const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+    function crc32(data) {
+      let c = 0xFFFFFFFF;
+      for (const b of data) c = CRC[(c ^ b) & 255] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    function zip(files) {
+      const enc = new TextEncoder(), parts = [], central = [];
+      let offset = 0, centralSize = 0;
+      for (const [name, text] of Object.entries(files)) {
+        const nm = enc.encode(name), data = enc.encode(text);
+        // Bagian yang sama di header lokal dan direktori: versi, flag, metode, waktu, tanggal, crc, ukuran, nama.
+        const common = new DataView(new ArrayBuffer(26));
+        common.setUint16(0, 20, true);
+        common.setUint16(8, 0x21, true);
+        common.setUint32(10, crc32(data), true);
+        common.setUint32(14, data.length, true);
+        common.setUint32(18, data.length, true);
+        common.setUint16(22, nm.length, true);
+        const tail = new DataView(new ArrayBuffer(14));
+        tail.setUint32(10, offset, true);
+        parts.push(new Uint8Array([0x50, 0x4b, 3, 4]), common.buffer, nm, data);
+        central.push(new Uint8Array([0x50, 0x4b, 1, 2, 20, 0]), common.buffer, tail.buffer, nm);
+        offset += 30 + nm.length + data.length;
+        centralSize += 46 + nm.length;
+      }
+      const end = new DataView(new ArrayBuffer(22)), count = Object.keys(files).length;
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, count, true);
+      end.setUint16(10, count, true);
+      end.setUint32(12, centralSize, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, end.buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    }
+    const xml = v => String(v).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+    function buildTemplate(sheet) {
+      const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+      const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+      const cell = (ref, v, style) => v == null || v === "" ? `<c r="${ref}" s="${style}"/>` :
+        v.formula ? `<c r="${ref}" s="${style}"><f>${xml(v.formula)}</f></c>` :
+        typeof v === "number" ? `<c r="${ref}" s="${style}"><v>${v}</v></c>` : `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+      const row = (n, values, style, height) => `<row r="${n}"${height ? ` ht="${height}" customHeight="1"` : ""}>${values.map((v, i) => cell("ABCDEFGHI"[i] + n, v, typeof style === "function" ? style(i) : style)).join("")}</row>`;
+      const headers = ["Tahun", "Minggu", "Siklus Warna", "Stok Awal", sheet.incoming, "Jumlah Reject", "Rencana Bagging PG 1", "Rencana Bagging PG 2", "Total Rencana Bagging"];
+      const body = sheet.rows.filter(r => !filled(r)).map(r => [r[Y], wk(r), r[C]]);
+      while (body.length < 20) body.push([]);
+      const rows = body.map((r, i) => row(i + 2, [r[0], r[1], r[2], null, null, null, null, null, { formula: `IF(COUNT(G${i + 2}:H${i + 2})=0,"",SUM(G${i + 2}:H${i + 2}))` }], c => c < 3 ? 2 : c < 8 ? 3 : 5)).join("");
+      const whole = (sq, lo, hi, msg) => `<dataValidation type="whole" operator="between" allowBlank="1" showErrorMessage="1" errorTitle="Periksa isian" error="${msg}" sqref="${sq}"><formula1>${lo}</formula1><formula2>${hi}</formula2></dataValidation>`;
+      const data = `${HEAD}<worksheet ${NS}><sheetViews><sheetView workbookViewId="0" showGridLines="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+        `<cols><col min="1" max="2" width="11" customWidth="1"/><col min="3" max="3" width="16" customWidth="1"/><col min="4" max="9" width="24" customWidth="1"/></cols>` +
+        `<sheetData>${row(1, headers, 1, 26)}${rows}</sheetData>` +
+        `<dataValidations count="3">${whole("A2:A500", 2000, 2100, "Isi tahun antara 2000 dan 2100.")}` +
+        `<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Periksa isian" error="Pilih Putih, Kuning, atau Abu." sqref="C2:C500"><formula1>"${COLORS.join(",")}"</formula1></dataValidation>` +
+        `${whole("D2:H500", 0, 999999999, "Isi angka bulat, minimal 0.")}</dataValidations></worksheet>`;
+      const guide = ["Petunjuk pengisian", `1. Isi sheet "${sheet.title}". Jangan ubah nama sheet dan judul kolom.`,
+        `2. Tahun ${sheet.needsYear ? "wajib diisi, misalnya 2026" : "boleh dikosongkan"}. Minggu diisi WK1 sampai WK53. Warna: Putih, Kuning, atau Abu.`,
+        "3. Stok Awal boleh dikosongkan. Nilainya diambil dari sisa akhir warna yang sama.",
+        "4. Jumlah Reject tidak boleh melebihi stok awal ditambah stok masuk.",
+        "5. Baris tanpa stok masuk, reject, dan rencana bagging akan dilewati.",
+        "6. Isi Rencana Bagging PG 1 dan PG 2. Total Rencana Bagging terhitung otomatis.",
+        "7. Total stok, stok bagus, netfoam baru, dan reuse disimpan dihitung otomatis oleh dashboard.",
+        "8. Simpan sebagai .xlsx, lalu buka dashboard dan pilih Impor Excel."];
+      const help = `${HEAD}<worksheet ${NS}><cols><col min="1" max="1" width="100" customWidth="1"/></cols><sheetData>${guide.map((t, i) => row(i + 1, [t], i ? 0 : 4)).join("")}</sheetData></worksheet>`;
+      const styles = `${HEAD}<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>` +
+        `<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts>` +
+        `<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1C6B45"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFBE6"/></patternFill></fill></fills>` +
+        `<borders count="2"><border/><border>${["left", "right", "top", "bottom"].map(s => `<${s} style="thin"><color rgb="FFD5DDD7"/></${s}>`).join("")}</border></borders>` +
+        `<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6"><xf xfId="0"/>` +
+        `<xf xfId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+        `<xf xfId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>` +
+        `<xf xfId="0" numFmtId="164" fillId="3" borderId="1" applyNumberFormat="1" applyFill="1" applyBorder="1"/><xf xfId="0" fontId="2" applyFont="1"/><xf xfId="0" numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+      const CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+      return zip({
+        "[Content_Types].xml": `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${CT}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}styles+xml"/></Types>`,
+        "_rels/.rels": `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+        "xl/workbook.xml": `${HEAD}<workbook ${NS} xmlns:r="${REL}"><sheets><sheet name="${xml(sheet.title)}" sheetId="1" r:id="rId1"/><sheet name="Petunjuk" sheetId="2" r:id="rId2"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
+        "xl/_rels/workbook.xml.rels": `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
+        "xl/styles.xml": styles, "xl/worksheets/sheet1.xml": data, "xl/worksheets/sheet2.xml": help
+      });
+    }
+
+    /* ---------- Impor Excel ---------- */
+    const HEADERS = { year: /^tahun/, week: /^(minggu|week|wk)/, color: /^(siklus )?warna/, opening: /^stok awal/, incoming: /^masuk/, reject: /^(jumlah )?reject/, bagging: /^(total )?rencana(?!.*\bpg)/, pg1: /\bpg ?1$/, pg2: /\bpg ?2$/ };
+    const FIELD_NAMES = { opening: "Stok awal", incoming: "Stok masuk", reject: "Reject", bagging: "Total rencana bagging", pg1: "Rencana PG 1", pg2: "Rencana PG 2" };
+    const blankCell = v => v == null || (typeof v === "string" && !v.trim());
+    function importNumber(v) {
+      if (blankCell(v)) return null;
+      const n = typeof v === "number" ? v : parse(v);
+      return Number.isSafeInteger(n) && n >= 0 ? n : NaN;
+    }
+    // Ubah isi workbook menjadi baris isian per sheet dashboard.
+    function parseWorkbook(book) {
+      const items = [], errors = [];
+      let tables = 0, blanks = 0;
+      const seen = new Set();
+      for (const ws of book) {
+        const key = Object.keys(SHEETS).find(k => SHEETS[k].title.toLowerCase() === ws.name.trim().toLowerCase()) ?? state.sheet;
+        let cols = null, year = null;
+        for (const { n, cells } of ws.rows) {
+          if (!cols) {
+            const names = Array.from(cells, v => String(v ?? "").toLowerCase().replace(/\s+/g, " ").trim());
+            const found = Object.fromEntries(Object.entries(HEADERS).map(([f, re]) => [f, names.findIndex(t => re.test(t))]));
+            if (["week", "color", "incoming", "reject"].every(f => found[f] >= 0) && (found.bagging >= 0 || (found.pg1 >= 0 && found.pg2 >= 0))) { cols = found; tables++; }
+            continue;
+          }
+          const get = f => cols[f] >= 0 ? cells[cols[f]] : null;
+          const weekText = String(get("week") ?? "").trim();
+          // Format lama: baris berisi tahun saja menjadi judul kelompok.
+          if (/^20\d\d$/.test(weekText) && blankCell(get("color"))) { year = Number(weekText); continue; }
+          if (/^total$/i.test(weekText)) continue;
+          if (["incoming", "reject", "bagging", "pg1", "pg2"].every(f => blankCell(get(f)))) { if (weekText) blanks++; continue; }
+          const bad = message => errors.push({ where: `${ws.name}, baris ${n}`, message });
+          const week = Number(/^(?:m|minggu|wk|week)?\s*(\d{1,2})$/i.exec(weekText)?.[1]);
+          if (!(week >= 1 && week <= 53)) { bad("Minggu harus WK1 sampai WK53."); continue; }
+          const c = String(get("color") ?? "").trim().toLowerCase().replace(/^abu[\s-]*abu$/, "abu");
+          const color = COLORS.find(x => x.toLowerCase() === c);
+          if (!color) { bad("Warna harus Putih, Kuning, atau Abu."); continue; }
+          const rowYear = blankCell(get("year")) ? year : Number(get("year"));
+          if (rowYear == null ? SHEETS[key].needsYear : !Number.isInteger(rowYear) || rowYear < 2000 || rowYear > 2100) { bad("Tahun harus diisi antara 2000 dan 2100."); continue; }
+          const nums = Object.fromEntries(Object.keys(FIELD_NAMES).map(f => [f, importNumber(get(f))]));
+          const wrong = Object.keys(nums).find(f => Number.isNaN(nums[f]));
+          if (wrong) { bad(`${FIELD_NAMES[wrong]} harus angka bulat, minimal 0.`); continue; }
+          const rowKey = `${rowYear ?? ""}|M${week}|${color}`;
+          if (nums.pg1 != null || nums.pg2 != null) {
+            nums.pg1 ??= 0;
+            nums.pg2 ??= 0;
+            const total = nums.pg1 + nums.pg2;
+            if (!Number.isSafeInteger(total)) { bad("Jumlah rencana bagging terlalu besar."); continue; }
+            if (nums.bagging != null && nums.bagging !== total) { bad(`Total rencana bagging harus sama dengan PG 1 + PG 2 (${fmt(total)}).`); continue; }
+            nums.bagging = total;
+          }
+          if (seen.has(key + rowKey)) { bad(`WK${week} ${color} muncul lebih dari sekali.`); continue; }
+          seen.add(key + rowKey);
+          items.push({ sheet: key, key: rowKey, year: rowYear, week, color, where: `${ws.name}, baris ${n}`, ...nums });
+        }
+      }
+      if (!tables) throw new Error("Judul kolom tidak ditemukan. Gunakan template agar kolomnya sesuai.");
+      return { items, errors, blanks };
+    }
+    // Hitung akibat impor tanpa menyimpan apa pun.
+    function planImport({ items, errors, blanks }, overwrite) {
+      const plan = { changes: [], errors: [...errors], same: 0, existing: 0, blanks };
+      for (const sheetKey of Object.keys(SHEETS)) {
+        const old = new Map(SHEETS[sheetKey].rows.map(r => [keyOf(r), r]));
+        const incoming = new Map(items.filter(i => i.sheet === sheetKey).map(i => [i.key, i]));
+        const keys = [...new Set([...old.keys(), ...incoming.keys()])];
+        const at = k => { const [y, w] = k.split("|"); return Number(y) * 100 + Number(w.slice(1)); };
+        const last = {};
+        for (const k of keys.sort((a, b) => at(a) - at(b))) {
+          const prev = old.get(k), item = incoming.get(k), had = !!prev && filled(prev);
+          let result = prev;
+          if (item) {
+            // File tanpa kolom PG tidak menghapus pembagian PG selama totalnya sama.
+            const pg = item.pg1 != null ? item : had && split(prev) && prev[BAG] === (item.bagging ?? 0) ? { pg1: prev[PG1], pg2: prev[PG2] } : {};
+            const row = makeRow(item.year, item.week, item.color, item.opening ?? last[item.color]?.[END] ?? 0, item.incoming ?? 0, item.reject ?? 0, item.bagging ?? 0, pg.pg1, pg.pg2);
+            if (!Number.isSafeInteger(row[TOTAL])) plan.errors.push({ where: item.where, message: "Jumlah stok terlalu besar." });
+            else if (row[GOOD] < 0) plan.errors.push({ where: item.where, message: `Reject melebihi total stok (${fmt(row[TOTAL])}).` });
+            else if (had && row.slice(0, NOTE).every((v, i) => v === (prev[i] ?? (i >= OPEN ? 0 : null))) && [PG1, PG2].every(i => row[i] === (prev[i] ?? null))) plan.same++;
+            else {
+              if (had) plan.existing++;
+              if (!had || overwrite) { plan.changes.push({ sheet: sheetKey, row, had }); result = row; }
+            }
+          }
+          if (result && filled(result)) last[result[C]] = result;
+        }
+      }
+      return plan;
+    }
+    let parsed = null, plan = null, importRun = 0;
+    function importError(message = "") {
+      $("import-error").textContent = message;
+      $("import-error").hidden = !message;
+    }
+    function resetImport() {
+      importRun++;
+      parsed = plan = null;
+      importError();
+      $("import-start").hidden = false;
+      $("import-preview").hidden = $("import-back").hidden = $("import-ok").hidden = true;
+      $("import-file").value = "";
+    }
+    function renderImport() {
+      plan = planImport(parsed, $("import-overwrite").checked);
+      const added = plan.changes.filter(c => !c.had).length, updated = plan.changes.length - added;
+      $("import-counts").replaceChildren(...[[added, "baru"], [updated, "diperbarui"], [plan.same, "tidak berubah"], [plan.errors.length, "bermasalah"]].map(([n, t]) =>
+        el("div", {}, el("span", { text: t }), el("output", { text: fmt(n) }))));
+      $("import-overwrite").closest("label").hidden = !plan.existing;
+      $("import-note").textContent = [plan.blanks ? `${fmt(plan.blanks)} baris kosong dilewati.` : "",
+        plan.errors.length ? "Baris bermasalah tidak akan diimpor." : "", !plan.changes.length ? "Tidak ada data yang perlu disimpan." : ""].filter(Boolean).join(" ");
+      $("import-list").replaceChildren(
+        ...plan.errors.map(e => el("li", {}, el("div", {}, el("b", { text: e.where }), el("p", { text: e.message })), el("span", { class: "chip minus", text: "Bermasalah" }))),
+        ...plan.changes.map(({ sheet, row, had }) => el("li", {},
+          el("div", {}, el("b", { text: label(row) }), el("p", { text: `Awal ${fmt(row[OPEN])} · Masuk ${fmt(row[IN])} · Reject ${fmt(row[REJ])} · Rencana ${fmt(row[BAG])}${split(row) ? ` (PG 1 ${fmt(row[PG1])}, PG 2 ${fmt(row[PG2])})` : ""}` }), el("p", { text: SHEETS[sheet].title })),
+          el("span", { class: `chip ${had ? "plus" : "even"}`, text: had ? "Diperbarui" : "Baru" }))));
+      $("import-list").hidden = !plan.errors.length && !plan.changes.length;
+      $("import-list").scrollTop = 0;
+      $("import-ok").disabled = !plan.changes.length;
+      $("import-ok").textContent = plan.changes.length ? `Impor ${fmt(plan.changes.length)} baris` : "Impor";
+    }
+    async function openImportFile(file) {
+      if (!file) return;
+      const run = ++importRun;
+      importError();
+      try {
+        if (!/\.xlsx$|\.xlsm$/i.test(file.name)) throw new Error("Pilih file .xlsx. File .xls atau .csv perlu disimpan ulang sebagai .xlsx.");
+        if (file.size > MAX_FILE) throw new Error("Ukuran file melebihi 5 MB.");
+        if (typeof DecompressionStream === "undefined") throw new Error("Browser ini terlalu lama untuk membaca Excel. Perbarui browser lalu coba lagi.");
+        const result = parseWorkbook(await readXlsx(await file.arrayBuffer()));
+        if (run !== importRun) return;
+        parsed = result;
+        $("import-name").textContent = file.name;
+        $("import-overwrite").checked = true;
+        renderImport();
+        $("import-start").hidden = true;
+        $("import-preview").hidden = $("import-back").hidden = $("import-ok").hidden = false;
+        (plan.changes.length ? $("import-ok") : $("import-back")).focus();
+      } catch (err) {
+        if (run !== importRun) return;
+        importError(err instanceof RangeError || err instanceof TypeError ? "Isi file Excel rusak atau tidak didukung." : err.message);
+        $("import-file").value = "";
+      }
+    }
+    $("import").addEventListener("click", () => {
+      resetImport();
+      $("import-target").textContent = current().title;
+      $("import-dlg").showModal();
+    });
+    $("import-dlg").addEventListener("close", resetImport);
+    $("import-pick").addEventListener("click", () => $("import-file").click());
+    $("import-file").addEventListener("change", e => openImportFile(e.target.files[0]));
+    $("import-back").addEventListener("click", () => { resetImport(); $("import-pick").focus(); });
+    $("import-overwrite").addEventListener("change", renderImport);
+    $("import-dlg").addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); });
+    $("import-dlg").addEventListener("dragleave", e => { if (!$("import-dlg").contains(e.relatedTarget)) $("drop").classList.remove("over"); });
+    $("import-dlg").addEventListener("drop", e => {
+      e.preventDefault();
+      $("drop").classList.remove("over");
+      if (!$("import-start").hidden) openImportFile(e.dataTransfer.files[0]);
+    });
+    $("template").addEventListener("click", () => {
+      const s = current();
+      download(`template-${s.title.replace(/[^a-z0-9]+/gi, "-").replace(/-$/, "").toLowerCase()}.xlsx`, buildTemplate(s));
+    });
+    $("import-ok").addEventListener("click", () => {
+      let before;
+      try {
+        const entries = [];
+        plan = planImport(parsed, $("import-overwrite").checked);
+        for (const key of new Set(plan.changes.map(c => c.sheet))) {
+          const rows = plan.changes.filter(c => c.sheet === key).map(c => c.row), keys = new Set(rows.map(keyOf)), store = readStore(key);
+          entries.push([PRE_ADD + key, JSON.stringify([...store.added.filter(r => !keys.has(keyOf(r))), ...rows])],
+            [PRE_DEL + key, JSON.stringify(store.deleted.filter(k => !keys.has(k)))]);
+        }
+        before = writeRaw(entries);
+      } catch (err) { return importError(`Data tidak tersimpan di browser: ${err.message}`); }
+      const count = plan.changes.length;
+      if (!plan.changes.some(c => c.sheet === state.sheet)) state.sheet = plan.changes[0].sheet;
+      $("import-dlg").close();
+      clearFilters();
+      state.fill = "filled";
+      state.sort = null;
+      render();
+      toast(`${fmt(count)} baris diimpor.`, before);
+    });
+
     function setTheme(t) {
       document.documentElement.dataset.theme = t;
       document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#0f1512" : "#f4f6f3";
