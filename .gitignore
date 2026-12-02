@@ -8,3 +8,10 @@
 # Python
 .venv/
 __pycache__/
+
+# Node/Vercel
+node_modules/
+dist/
+.env
+.env.*
+!.env.example

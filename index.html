@@ -13,6 +13,17 @@
       try { t = localStorage.getItem("netfoam-theme"); } catch (e) {}
       if (t !== "dark" && t !== "light") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       document.documentElement.dataset.theme = t;
+      window.setTimeout(function () {
+        var status = document.getElementById("auth-status");
+        if (status && status.textContent === "Menghubungkan ke Supabase…") {
+          status.textContent = "Aplikasi belum berhasil memulai login. Muat ulang halaman; jika berlanjut, periksa build dan environment Vercel.";
+          var error = document.getElementById("auth-error");
+          if (error) {
+            error.textContent = "Skrip dashboard belum berjalan. Pastikan deployment terbaru sudah selesai dan environment Supabase tersedia.";
+            error.hidden = false;
+          }
+        }
+      }, 12000);
     })();
   </script>
   <style>
@@ -46,6 +57,9 @@
     :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .skip { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 10px 14px; border-radius: 8px; background: var(--paper); color: var(--ink); }
+    .auth-shell { width: min(440px, calc(100% - 32px)); margin: 10vh auto; }
+    .auth-shell .panel { padding: 24px; }
+    .auth-form { display: grid; gap: 14px; margin-top: 20px; }
     .skip:focus { top: 12px; }
 
     .page { width: min(1360px, 100%); margin: 0 auto; padding: 24px 28px 56px; }
@@ -86,6 +100,8 @@
     .next-week { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
     .next-week .color { font-size: 16px; letter-spacing: 0; }
     .next p { color: var(--ink-2); font-size: 14px; }
+    .calendar-now { display: grid; gap: 4px; }
+    .calendar-now .next-week { font-size: 20px; }
     .balance { display: flex; flex-direction: column; padding: 20px 22px; }
     .balance-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
     .bal { min-width: 0; padding-left: 14px; border-left: 1px solid var(--line); }
@@ -301,8 +317,23 @@
   </style>
 </head>
 <body>
+  <section class="auth-shell" id="auth-panel" aria-labelledby="auth-title">
+    <div class="panel">
+      <h1 id="auth-title">Masuk ke dashboard</h1>
+      <p class="lead">Silakan masuk dengan akun yang diundang untuk melihat data inventori.</p>
+      <form class="auth-form" id="auth-form">
+        <label class="field">Email<input class="control" name="email" type="email" autocomplete="username" required></label>
+        <label class="field">Kata sandi<input class="control" name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn primary" type="submit">Masuk</button>
+      </form>
+      <p class="form-error" id="auth-error" role="alert" hidden></p>
+      <p class="chart-sub" id="auth-status" role="status">Menghubungkan ke Supabase…</p>
+      <button class="btn" id="auth-retry" type="button" hidden>Coba hubungkan lagi</button>
+      <button class="btn" id="auth-signout" type="button" hidden>Keluar dari akun</button>
+    </div>
+  </section>
   <a class="skip" href="#table-title">Lewati ke tabel data</a>
-  <main class="page">
+  <main class="page" id="app" hidden>
     <header>
       <div>
         <h1>Monitoring Stok Netfoam Reuse</h1>
@@ -311,17 +342,15 @@
       <div class="actions">
         <button class="btn" id="import" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Impor Excel</button>
         <button class="btn primary" id="add" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah data</button>
+        <span class="chip" id="role-label"></span>
+        <button class="btn" id="signout" type="button">Keluar</button>
         <button class="btn icon" id="theme" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
         <div class="menu">
           <button class="btn icon" id="menu-btn" type="button" aria-label="Menu lainnya" aria-expanded="false" aria-controls="menu-list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/></svg></button>
           <div class="menu-list" id="menu-list" hidden>
-            <button type="button" id="backup">Simpan cadangan (JSON)</button>
-            <button type="button" id="restore">Pulihkan dari cadangan</button>
             <button type="button" id="print">Cetak atau simpan PDF</button>
-            <button type="button" id="reset" class="danger">Kembalikan ke data awal</button>
           </div>
         </div>
-        <input id="restore-file" type="file" accept="application/json,.json" hidden>
       </div>
     </header>
 
@@ -372,7 +401,7 @@
         </div>
       </section>
     </div>
-    <p class="foot">Data awal berasal dari workbook “Monitoring Stock Reuse di Gudang”. Perubahan hanya tersimpan di browser ini dan tidak mengubah file Excel. Simpan cadangan secara berkala untuk memindahkan data ke perangkat lain.</p>
+    <p class="foot">Supabase adalah sumber data utama. Simpanan permanen tidak dapat dihapus; koreksi akan menambahkan revisi baru dengan alasan.</p>
   </main>
 
   <dialog id="dlg" aria-labelledby="dlg-title">
@@ -394,6 +423,7 @@
           <label class="field">Rencana PG 2<input class="control" name="pg2" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="pg-hint"></label>
           <label class="field wide">Total rencana bagging<input class="control" name="bagging" disabled></label>
         </div>
+        <label class="field wide" id="reason-field" hidden>Alasan koreksi<input class="control" name="reason" maxlength="500" autocomplete="off"></label>
         <p class="hint" id="pg-hint" hidden></p>
         <div class="calc">
           <div><span>Total stok</span><output id="p-total">0</output></div>
@@ -424,6 +454,7 @@
         <p class="chart-sub">Pratinjau dari <b id="import-name"></b>. Belum ada data yang disimpan.</p>
         <div class="calc" id="import-counts"></div>
         <label class="check"><input type="checkbox" id="import-overwrite" checked>Perbarui minggu yang sudah terisi dengan data dari file</label>
+        <label class="field" id="import-reason-field" hidden>Alasan koreksi untuk data yang diperbarui<input class="control" id="import-reason" maxlength="500" autocomplete="off"></label>
         <p class="chart-sub" id="import-note" aria-live="polite"></p>
         <ul class="import-list" id="import-list" tabindex="0" aria-label="Rincian impor"></ul>
       </div>
@@ -438,63 +469,30 @@
     <div class="dlg-foot"><button class="btn" type="button" data-close>Batal</button><button class="btn danger" type="button" id="confirm-ok"></button></div>
   </dialog>
   <div class="tip" id="tip" hidden></div>
-  <div class="toast" id="toast" role="status" hidden><span></span><button type="button">Urungkan</button></div>
+  <div class="toast" id="toast" role="status" hidden><span></span></div>
 
-  <script>
-    "use strict";
-    const archiveRows = [
-      [2026, "M36", "Putih", 0, 100000, 100000, 20000, 80000, 90000, 10000, 0, 0, "Gunakan 10000,0 Netfoam Baru"],
-      [2026, "M37", "Kuning", 0, 100000, 100000, 20000, 80000, 70000, 0, 10000, 10000, "Simpan 10000,0 Reuse untuk Siklus Kuning Berikutnya"],
-      [2026, "M38", "Abu", 0, 100000, 100000, 15000, 85000, 80000, 0, 5000, 5000, "Simpan 5000,0 Reuse untuk Siklus Abu Berikutnya"],
-      [2026, "M39", "Putih", 0, 100000, 100000, 20000, 80000, 80000, 0, 0, 0, "Stok Reuse Tepat Habis"],
-      [2026, "M40", "Kuning", 10000, 90000, 100000, 10000, 90000, 85000, 0, 5000, 5000, "Simpan 5000,0 Reuse untuk Siklus Kuning Berikutnya"],
-      [2026, "M41", "Abu", 5000, 80000, 85000, 15000, 70000, 80000, 10000, 0, 0, "Gunakan 10000,0 Netfoam Baru"],
-      [2026, "M42", "Putih", 0, 100000, 100000, 15000, 85000, 75000, 0, 10000, 10000, "Simpan 10000,0 Reuse untuk Siklus Putih Berikutnya"],
-      [2026, "M43", "Kuning", 5000, 95000, 100000, 10000, 90000, 90000, 0, 0, 0, "Stok Reuse Tepat Habis"],
-      [2026, "M44", "Abu", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2026, "M45", "Putih", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2026, "M46", "Kuning", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2026, "M47", "Abu", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2026, "M48", "Putih", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2026, "M49", "Kuning", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2026, "M50", "Abu", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2026, "M51", "Putih", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2026, "M52", "Kuning", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2026, "M53", "Abu", null, null, 0, null, 0, null, 0, 0, 0, ""],
-      [2027, "M1", "Putih"], [2027, "M1", "Kuning"], [2027, "M21", "Abu"],
-      [2027, "M22", "Putih"], [2027, "M23", "Kuning"], [2027, "M24", "Abu"],
-      [2027, "M25", "Putih"], [2027, "M26", "Kuning"], [2027, "M27", "Abu"],
-      [2027, "M28", "Putih"], [2027, "M29", "Kuning"], [2027, "M30", "Abu"],
-      [2027, "M31", "Putih"], [2027, "M32", "Kuning"], [2027, "M33", "Abu"],
-      [2027, "M34", "Putih"], [2027, "M35", "Kuning"], [2027, "M36", "Abu"],
-      [2027, "M37", "Putih"], [2027, "M38", "Kuning"], [2027, "M39", "Abu"],
-      [2027, "M40", "Putih"], [2027, "M41", "Kuning"], [2027, "M42", "Abu"],
-      [2027, "M43", "Putih"], [2027, "M44", "Kuning"], [2027, "M45", "Abu"],
-      [2027, "M46", "Putih"], [2027, "M47", "Kuning"], [2027, "M48", "Abu"],
-      [2027, "M49", "Putih"], [2027, "M50", "Kuning"], [2027, "M51", "Abu"],
-      [2027, "M52", "Putih"], [2027, "M53", "Kuning"]
-    ];
-
-    const mainRows = [
-      [null, "M1", "Putih", 0, 100000, 100000, 20000, 80000, 90000, 10000, 0, 0, "Gunakan 10000,0 Netfoam Baru"],
-      [null, "M2", "Kuning", 0, 100000, 100000, 20000, 80000, 70000, 0, 10000, 10000, "Simpan 10000,0 Reuse untuk Siklus Kuning Berikutnya"],
-      [null, "M3", "Abu", 0, 100000, 100000, 15000, 85000, 80000, 0, 5000, 5000, "Simpan 5000,0 Reuse untuk Siklus Abu Berikutnya"],
-      [null, "M4", "Putih", 0, 100000, 100000, 20000, 80000, 80000, 0, 0, 0, "Stok Reuse Tepat Habis"],
-      [null, "M5", "Kuning", 10000, 90000, 100000, 10000, 90000, 85000, 0, 5000, 5000, "Simpan 5000,0 Reuse untuk Siklus Kuning Berikutnya"],
-      [null, "M6", "Abu", 5000, 80000, 85000, 15000, 70000, 80000, 10000, 0, 0, "Gunakan 10000,0 Netfoam Baru"],
-      [null, "M7", "Putih", 0, 100000, 100000, 15000, 85000, 75000, 0, 10000, 10000, "Simpan 10000,0 Reuse untuk Siklus Putih Berikutnya"],
-      [null, "M8", "Kuning", 5000, 95000, 100000, 10000, 90000, 90000, 0, 0, 0, "Stok Reuse Tepat Habis"],
-      ...Array.from({ length: 45 }, (_, i) => [null, `M${i + 9}`, ["Putih", "Kuning", "Abu"][(i + 8) % 3]])
-    ];
+  <script type="module">
+    import { createClient } from "@supabase/supabase-js";
 
     const COLORS = ["Putih", "Kuning", "Abu"];
     // Indeks kolom setiap baris data.
     const Y = 0, W = 1, C = 2, OPEN = 3, IN = 4, TOTAL = 5, REJ = 6, GOOD = 7, BAG = 8, NEW = 9, REUSE = 10, END = 11, NOTE = 12, PG1 = 13, PG2 = 14;
     const SHEETS = {
-      archive: { title: "Pendataan Netfoam Reuse (2)", incoming: "Masuk dari reuse", needsYear: true, base: archiveRows },
-      main: { title: "Pendataan Netfoam Reuse", incoming: "Masuk dari kebun", needsYear: false, base: mainRows }
+      archive: { title: "Pendataan Netfoam Reuse (2)", incoming: "Masuk dari reuse", needsYear: true, rows: [], last: {}, prev: new Map() },
+      main: { title: "Pendataan Netfoam Reuse", incoming: "Masuk dari kebun", needsYear: true, rows: [], last: {}, prev: new Map() }
     };
-    const PRE_ADD = "netfoam-reuse-added-", PRE_DEL = "netfoam-reuse-deleted-";
+    const config = {
+      url: import.meta.env.VITE_SUPABASE_URL,
+      key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+    };
+    let supabase = null, supabaseInitError = null;
+    if (config.url && config.key) {
+      try {
+        supabase = createClient(config.url, config.key);
+      } catch (error) {
+        supabaseInitError = error;
+      }
+    }
     const $ = id => document.getElementById(id);
     const nf = new Intl.NumberFormat("id-ID");
     const fmt = v => v == null || v === "" ? "–" : nf.format(v);
@@ -507,6 +505,28 @@
     const wk = r => `WK${weekNo(r)}`;
     const split = r => r[PG1] != null && r[PG2] != null;
     const label = r => `${wk(r)} ${r[C]}${r[Y] != null ? ` ${r[Y]}` : ""}`;
+    function currentCalendarWeek(date = new Date()) {
+      const today = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const day = today.getUTCDay() || 7;
+      const monday = new Date(today);
+      monday.setUTCDate(today.getUTCDate() - day + 1);
+      const thursday = new Date(monday);
+      thursday.setUTCDate(monday.getUTCDate() + 3);
+      const year = thursday.getUTCFullYear();
+      const jan4 = new Date(Date.UTC(year, 0, 4));
+      const jan4Day = jan4.getUTCDay() || 7;
+      const firstMonday = new Date(jan4);
+      firstMonday.setUTCDate(jan4.getUTCDate() - jan4Day + 1);
+      const week = Math.round((monday - firstMonday) / (7 * 86400000)) + 1;
+      const sunday = new Date(monday);
+      sunday.setUTCDate(monday.getUTCDate() + 6);
+      const format = d => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" }).format(d);
+      const startYear = monday.getUTCFullYear(), endYear = sunday.getUTCFullYear();
+      const range = startYear === endYear
+        ? `${format(monday)}–${format(sunday)} ${endYear}`
+        : `${format(monday)} ${startYear}–${format(sunday)} ${endYear}`;
+      return { week, year, range };
+    }
 
     function el(tag, props = {}, ...kids) {
       const node = document.createElement(tag);
@@ -534,56 +554,34 @@
     const swatch = color => el("i", { class: `sw ${color}`, "aria-hidden": "true" });
     const colorTag = color => el("span", { class: "color" }, swatch(color), color);
 
-    /* ---------- Penyimpanan ---------- */
-    function validRow(r) {
-      return Array.isArray(r) && (r.length === 13 || r.length === 15) && (r[Y] == null || Number.isInteger(r[Y])) &&
-        typeof r[W] === "string" && /^M([1-9]|[1-4]\d|5[0-3])$/.test(r[W]) && COLORS.includes(r[C]) &&
-        r.slice(OPEN, NOTE).every(v => v == null || (Number.isSafeInteger(v) && v >= 0)) &&
-        (r[PG1] == null && r[PG2] == null || [r[PG1], r[PG2]].every(v => Number.isSafeInteger(v) && v >= 0) && r[PG1] + r[PG2] === r[BAG]);
-    }
-    function checkStore(added, deleted) {
-      if (!Array.isArray(added) || !added.every(validRow)) throw new Error("format data tidak valid");
-      if (!Array.isArray(deleted) || !deleted.every(k => typeof k === "string")) throw new Error("format daftar hapus tidak valid");
-    }
-    function readStore(key) {
-      const added = JSON.parse(localStorage.getItem(PRE_ADD + key) || "[]");
-      const deleted = JSON.parse(localStorage.getItem(PRE_DEL + key) || "[]");
-      checkStore(added, deleted);
-      return { added, deleted };
-    }
-    const snapshot = () => Object.keys(SHEETS).flatMap(k => [PRE_ADD + k, PRE_DEL + k]).map(k => [k, localStorage.getItem(k)]);
-    function putRaw(entries) {
-      for (const [k, v] of entries) v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
-    }
-    // Tulis semua perubahan, atau kembalikan seperti semula bila salah satu gagal.
-    function writeRaw(entries) {
-      const before = snapshot();
-      try { putRaw(entries); } catch (e) { try { putRaw(before); } catch (_) {} throw e; }
-      load();
-      return before;
-    }
-    const writeStore = (key, s) => writeRaw([[PRE_ADD + key, JSON.stringify(s.added)], [PRE_DEL + key, JSON.stringify(s.deleted)]]);
-
-    function load() {
-      const problems = [];
-      for (const [key, sheet] of Object.entries(SHEETS)) {
-        let s = { added: [], deleted: [] };
-        try { s = readStore(key); } catch (e) { problems.push(`${sheet.title}: ${e.message}`); }
-        const gone = new Set(s.deleted);
-        const map = new Map(sheet.base.map(r => [keyOf(r), r]).filter(([k]) => !gone.has(k)));
-        s.added.forEach(r => map.set(keyOf(r), r));
-        sheet.rows = [...map.values()].sort((a, b) => order(a) - order(b));
-        // Baris terisi terakhir per warna, untuk saldo dan pemeriksaan stok awal.
+    async function loadInventory(isCurrent = () => true) {
+      if (!supabase) throw new Error("Konfigurasi Supabase belum diisi.");
+      const { data, error } = await supabase.from("current_inventory")
+        .select("*").order("iso_year").order("iso_week");
+      if (error) throw error;
+      if (!isCurrent()) return;
+      for (const sheet of Object.values(SHEETS)) sheet.rows = [];
+      for (const item of data) {
+        const row = item.revision_no == null
+          ? [item.iso_year, `M${item.iso_week}`, item.color, null, null, null, null, null, null, null, null, null, "", null, null]
+          : makeRow(item.iso_year, item.iso_week, item.color, item.opening_stock, item.incoming_amount,
+            item.reject_amount, item.planned_total, item.planned_pg1, item.planned_pg2);
+        row.revisionNo = item.revision_no ?? 0;
+        row.slotId = item.slot_id;
+        SHEETS[item.dataset].rows.push(row);
+      }
+      for (const sheet of Object.values(SHEETS)) {
+        sheet.rows.sort((a, b) => order(a) - order(b));
         sheet.last = {};
         sheet.prev = new Map();
         sheet.rows.filter(filled).forEach(r => { sheet.prev.set(r, sheet.last[r[C]] ?? null); sheet.last[r[C]] = r; });
       }
-      $("warning").hidden = !problems.length;
-      $("warning").textContent = problems.length ? `Data tersimpan tidak dapat dibaca, jadi yang tampil adalah data awal (${problems.join("; ")}). Perubahan baru tidak dapat disimpan sampai data dipulihkan dari cadangan atau dikembalikan ke awal.` : "";
     }
 
     /* ---------- Keadaan tampilan ---------- */
     const state = { sheet: "archive", year: "", color: "", q: "", fill: "filled", sort: null, dir: 1, flash: null };
+    let activeSession = null, activeRole = null;
+    const canWrite = () => activeRole === "owner";
     const current = () => SHEETS[state.sheet];
     function status(r) {
       if (!filled(r)) return { kind: "", text: "Belum diisi" };
@@ -626,16 +624,21 @@
     }
     function renderStatus() {
       const s = current();
+      const calendarWeek = currentCalendarWeek();
+      const calendarStatus = el("div", { class: "calendar-now" },
+        el("h2", { text: "Minggu berjalan" }),
+        el("div", { class: "next-week", text: `WK${calendarWeek.week} ${calendarWeek.year}` }),
+        el("p", { text: calendarWeek.range }));
       const lastFilled = s.rows.filter(filled).at(-1);
       const next = s.rows.find(r => !filled(r) && (!lastFilled || order(r) > order(lastFilled)));
       if (next) {
         const p = s.last[next[C]];
-        $("next").replaceChildren(el("h2", { text: "Minggu berikutnya" }),
+        $("next").replaceChildren(calendarStatus, el("h2", { text: "Minggu berikutnya" }),
           el("div", { class: "next-week" }, `${wk(next)}${next[Y] != null ? ` ${next[Y]}` : ""}`, colorTag(next[C])),
           el("p", { text: p ? `Stok awal ${fmt(p[END])}, dari sisa ${wk(p)}.` : "Belum ada sisa dari siklus warna ini." }),
           el("button", { class: "btn primary", type: "button", text: `Isi data ${wk(next)}`, onclick: () => openForm(next) }));
       } else {
-        $("next").replaceChildren(el("h2", { text: "Minggu berikutnya" }),
+        $("next").replaceChildren(calendarStatus, el("h2", { text: "Minggu berikutnya" }),
           el("div", { class: "next-week", text: "Semua minggu terisi" }),
           el("button", { class: "btn primary", type: "button", text: "Tambah minggu", onclick: () => openForm() }));
       }
@@ -669,11 +672,9 @@
         el("td", { class: "week" }, swatch(r[C]), wk(r), r[Y] != null ? el("small", { text: ` ${r[Y]}` }) : null),
         el("td", { class: "c" }, colorTag(r[C])), ...nums,
         el("td", { class: "state" }, el("span", { class: `chip ${st.kind}`, text: st.text }), warn ? el("span", { class: "mismatch", text: warn }) : null),
-        el("td", { class: "act" }, el("div", { class: "row-actions" },
-          el("button", { type: "button", class: ok ? "mini" : "mini fill", "aria-label": `${ok ? "Ubah" : "Isi"} ${label(r)}`, title: ok ? "Ubah" : null, onclick: () => openForm(r) },
-            ok ? icon("M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4") : "Isi"),
-          el("button", { type: "button", class: "mini del", "aria-label": `Hapus ${label(r)}`, title: "Hapus", onclick: () => removeRow(r) },
-            icon("M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13")))));
+        el("td", { class: "act" }, canWrite() ? el("div", { class: "row-actions" },
+          el("button", { type: "button", class: ok ? "mini" : "mini fill", "aria-label": `${ok ? "Koreksi" : "Isi"} ${label(r)}`, title: ok ? "Buat revisi koreksi" : null, onclick: () => openForm(r) },
+            ok ? icon("M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4") : "Isi")) : null));
     }
     function sortBy(i) {
       if (state.sort !== i) { state.sort = i; state.dir = 1; }
@@ -875,6 +876,7 @@
       $("p-reuse").textContent = show(c.reuse);
     }
     function openForm(row = null) {
+      if (!canWrite()) return;
       editing = row;
       const s = current(), has = !!row && filled(row);
       form.reset();
@@ -882,6 +884,8 @@
       openingTouched = has;
       $("dlg-title").textContent = row ? `${has ? "Ubah" : "Isi"} data ${label(row)}` : "Tambah data mingguan";
       $("incoming-label").textContent = s.incoming;
+      $("reason-field").hidden = !has;
+      F.reason.required = has;
       for (const n of ["year", "week", "color"]) F[n].disabled = !!row;
       F.year.placeholder = s.needsYear ? "" : row ? "–" : "Opsional";
       if (row) {
@@ -909,6 +913,7 @@
     form.addEventListener("input", () => { fail(); updateForm(); });
     form.addEventListener("submit", e => {
       e.preventDefault();
+      if (!canWrite()) return fail("Akun ini hanya memiliki akses baca.");
       const s = current(), year = formYear(), week = Number(F.week.value), color = F.color.value;
       if (!editing) {
         if (year == null ? s.needsYear : !Number.isInteger(year) || year < 2000 || year > 2100) return fail("Isi tahun antara 2000 dan 2100.", ["year"]);
@@ -922,46 +927,61 @@
       if (!Number.isSafeInteger(c.total)) return fail("Jumlah stok terlalu besar.", ["opening"]);
       if (c.good < 0) return fail(`Reject tidak boleh melebihi total stok (${fmt(c.total)}).`, ["reject"]);
       if (!c.total && !c.b) return fail("Isi stok masuk atau rencana bagging.", ["incoming"]);
+      const reason = F.reason.value.trim();
+      if (editing && filled(editing) && !reason) return fail("Alasan koreksi wajib diisi.", ["reason"]);
       const row = makeRow(year, week, color, c.o, c.i, c.r, c.b, c.pg1, c.pg2);
       const key = keyOf(row), exists = s.rows.find(r => keyOf(r) === key);
       if (!editing && exists && filled(exists)) return fail(`Data ${label(row)} sudah ada. Gunakan tombol ubah di tabel.`, ["week"]);
-      let before;
-      try {
-        const store = readStore(state.sheet);
-        before = writeStore(state.sheet, { added: [...store.added.filter(r => keyOf(r) !== key), row], deleted: store.deleted.filter(k => k !== key) });
-      } catch (err) { return fail(`Data tidak tersimpan di browser: ${err.message}`); }
-      dlg.close();
-      clearFilters();
-      if (state.fill === "blank") state.fill = "filled";
-      state.flash = key;
-      render();
-      toast(`Data ${label(row)} tersimpan.`, before);
+      const expectedRevision = editing?.revisionNo ?? exists?.revisionNo ?? 0;
+      ask("Konfirmasi simpan permanen",
+        `Data ${label(row)} yang sudah disimpan permanen tidak dapat diubah atau dihapus. Jika ada kesalahan, buat revisi baru dengan alasan. Yakin ingin menyimpan?`,
+        "Ya, simpan permanen",
+        async () => {
+          try {
+            await saveRevision(state.sheet, row, expectedRevision, editing && filled(editing) ? reason : null);
+          } catch (err) {
+            return fail(`Data tidak tersimpan: ${err.message}`);
+          }
+          dlg.close();
+          try {
+            await loadInventory();
+            clearFilters();
+            if (state.fill === "blank") state.fill = "filled";
+            state.flash = key;
+            render();
+            toast(`Data ${label(row)} tersimpan permanen.`);
+          } catch (err) {
+            toast(`Data mungkin sudah tersimpan, tetapi tampilan gagal diperbarui: ${err.message}`);
+          }
+        });
     });
 
-    function removeRow(r) {
-      try {
-        const store = readStore(state.sheet), key = keyOf(r);
-        const before = writeStore(state.sheet, { added: store.added.filter(x => keyOf(x) !== key), deleted: [...new Set([...store.deleted, key])] });
-        render();
-        toast(`Data ${label(r)} dihapus.`, before);
-        $("table-title").focus({ preventScroll: true });
-      } catch (err) { toast(`Data tidak dapat dihapus: ${err.message}`); }
+    async function saveRevision(dataset, row, expectedRevision, reason) {
+      const { error } = await supabase.rpc("save_inventory_revision", {
+        p_dataset: dataset,
+        p_iso_year: row[Y],
+        p_iso_week: weekNo(row),
+        p_color: row[C],
+        p_expected_revision: expectedRevision,
+        p_opening_stock: row[OPEN],
+        p_incoming_amount: row[IN],
+        p_reject_amount: row[REJ],
+        p_planned_total: row[BAG],
+        p_planned_pg1: row[PG1],
+        p_planned_pg2: row[PG2],
+        p_change_reason: reason
+      });
+      if (error) throw error;
     }
 
     /* ---------- Pesan dan dialog ---------- */
-    let toastTimer, undo = null;
-    function toast(message, before = null) {
-      undo = before;
+    let toastTimer;
+    function toast(message) {
       $("toast").firstElementChild.textContent = message;
-      $("toast").lastElementChild.hidden = !before;
       $("toast").hidden = false;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { $("toast").hidden = true; undo = null; }, before ? 10000 : 5000);
+      toastTimer = setTimeout(() => { $("toast").hidden = true; }, 5000);
     }
-    $("toast").lastElementChild.addEventListener("click", () => {
-      if (!undo) return;
-      try { writeRaw(undo); render(); toast("Perubahan diurungkan."); } catch (err) { toast(`Tidak dapat diurungkan: ${err.message}`); }
-    });
     let onConfirm = null;
     function ask(title, text, ok, action) {
       $("confirm-title").textContent = title;
@@ -970,7 +990,7 @@
       onConfirm = action;
       $("confirm").showModal();
     }
-    $("confirm-ok").addEventListener("click", () => { $("confirm").close(); onConfirm?.(); });
+    $("confirm-ok").addEventListener("click", () => { $("confirm").close(); void onConfirm?.(); });
     document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
 
     /* ---------- Menu, unduhan, tema ---------- */
@@ -991,35 +1011,6 @@
       hideTip();
       if (!$("menu-list").hidden) { setMenu(false); $("menu-btn").focus(); }
     });
-    $("backup").addEventListener("click", () => {
-      try {
-        const data = Object.fromEntries(Object.keys(SHEETS).map(k => [k, readStore(k)]));
-        download(`cadangan-netfoam-${new Date().toLocaleDateString("sv")}.json`, JSON.stringify({ app: "netfoam-reuse", version: 1, data }, null, 2), "application/json");
-        toast("Cadangan diunduh.");
-      } catch (err) { toast(`Cadangan gagal dibuat: ${err.message}`); }
-    });
-    $("restore").addEventListener("click", () => $("restore-file").click());
-    $("restore-file").addEventListener("change", async e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      try {
-        const json = JSON.parse(await file.text());
-        if (json?.app !== "netfoam-reuse" || !json.data) throw new Error("bukan file cadangan dashboard ini");
-        const entries = Object.keys(SHEETS).flatMap(k => {
-          const s = json.data[k];
-          if (!s) throw new Error("data tidak lengkap");
-          checkStore(s.added, s.deleted);
-          return [[PRE_ADD + k, JSON.stringify(s.added)], [PRE_DEL + k, JSON.stringify(s.deleted)]];
-        });
-        ask("Pulihkan cadangan?", "Semua perubahan di browser ini akan diganti dengan isi cadangan.", "Pulihkan", () => {
-          try { const before = writeRaw(entries); render(); toast("Cadangan dipulihkan.", before); } catch (err) { toast(`Gagal memulihkan: ${err.message}`); }
-        });
-      } catch (err) { toast(`File tidak dapat dipakai: ${err.message}`); }
-      $("restore-file").value = "";
-    });
-    $("reset").addEventListener("click", () => ask("Kembalikan ke data awal?", "Semua data yang ditambah, diubah, atau dihapus di browser ini akan hilang.", "Kembalikan", () => {
-      try { const before = writeRaw(snapshot().map(([k]) => [k, null])); render(); toast("Data dikembalikan ke awal.", before); } catch (err) { toast(`Gagal: ${err.message}`); }
-    }));
     $("print").addEventListener("click", () => window.print());
     $("export").addEventListener("click", () => {
       const cols = columns();
@@ -1170,7 +1161,7 @@
         `<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Periksa isian" error="Pilih Putih, Kuning, atau Abu." sqref="C2:C500"><formula1>"${COLORS.join(",")}"</formula1></dataValidation>` +
         `${whole("D2:H500", 0, 999999999, "Isi angka bulat, minimal 0.")}</dataValidations></worksheet>`;
       const guide = ["Petunjuk pengisian", `1. Isi sheet "${sheet.title}". Jangan ubah nama sheet dan judul kolom.`,
-        `2. Tahun ${sheet.needsYear ? "wajib diisi, misalnya 2026" : "boleh dikosongkan"}. Minggu diisi WK1 sampai WK53. Warna: Putih, Kuning, atau Abu.`,
+        `2. Tahun wajib diisi, misalnya 2026. Untuk workbook lama dari sheet utama, tahun kosong otomatis dipetakan ke 2026. Minggu diisi WK1 sampai WK53. Warna: Putih, Kuning, atau Abu.`,
         "3. Stok Awal boleh dikosongkan. Nilainya diambil dari sisa akhir warna yang sama.",
         "4. Jumlah Reject tidak boleh melebihi stok awal ditambah stok masuk.",
         "5. Baris tanpa stok masuk, reject, dan rencana bagging akan dilewati.",
@@ -1232,7 +1223,7 @@
           const c = String(get("color") ?? "").trim().toLowerCase().replace(/^abu[\s-]*abu$/, "abu");
           const color = COLORS.find(x => x.toLowerCase() === c);
           if (!color) { bad("Warna harus Putih, Kuning, atau Abu."); continue; }
-          const rowYear = blankCell(get("year")) ? year : Number(get("year"));
+          const rowYear = blankCell(get("year")) ? year ?? (key === "main" ? 2026 : null) : Number(get("year"));
           if (rowYear == null ? SHEETS[key].needsYear : !Number.isInteger(rowYear) || rowYear < 2000 || rowYear > 2100) { bad("Tahun harus diisi antara 2000 dan 2100."); continue; }
           const nums = Object.fromEntries(Object.keys(FIELD_NAMES).map(f => [f, importNumber(get(f))]));
           const wrong = Object.keys(nums).find(f => Number.isNaN(nums[f]));
@@ -1292,16 +1283,21 @@
       importRun++;
       parsed = plan = null;
       importError();
+      $("import-reason").value = "";
       $("import-start").hidden = false;
       $("import-preview").hidden = $("import-back").hidden = $("import-ok").hidden = true;
       $("import-file").value = "";
     }
     function renderImport() {
+      if (!parsed) return;
       plan = planImport(parsed, $("import-overwrite").checked);
       const added = plan.changes.filter(c => !c.had).length, updated = plan.changes.length - added;
+      const hasCorrections = plan.changes.some(c => c.had);
       $("import-counts").replaceChildren(...[[added, "baru"], [updated, "diperbarui"], [plan.same, "tidak berubah"], [plan.errors.length, "bermasalah"]].map(([n, t]) =>
         el("div", {}, el("span", { text: t }), el("output", { text: fmt(n) }))));
       $("import-overwrite").closest("label").hidden = !plan.existing;
+      $("import-reason-field").hidden = !hasCorrections;
+      if (!hasCorrections) $("import-reason").value = "";
       $("import-note").textContent = [plan.blanks ? `${fmt(plan.blanks)} baris kosong dilewati.` : "",
         plan.errors.length ? "Baris bermasalah tidak akan diimpor." : "", !plan.changes.length ? "Tidak ada data yang perlu disimpan." : ""].filter(Boolean).join(" ");
       $("import-list").replaceChildren(
@@ -1358,26 +1354,43 @@
       const s = current();
       download(`template-${s.title.replace(/[^a-z0-9]+/gi, "-").replace(/-$/, "").toLowerCase()}.xlsx`, buildTemplate(s));
     });
-    $("import-ok").addEventListener("click", () => {
-      let before;
+    async function saveImportChanges(changes, reason) {
+      let saved = 0;
       try {
-        const entries = [];
-        plan = planImport(parsed, $("import-overwrite").checked);
-        for (const key of new Set(plan.changes.map(c => c.sheet))) {
-          const rows = plan.changes.filter(c => c.sheet === key).map(c => c.row), keys = new Set(rows.map(keyOf)), store = readStore(key);
-          entries.push([PRE_ADD + key, JSON.stringify([...store.added.filter(r => !keys.has(keyOf(r))), ...rows])],
-            [PRE_DEL + key, JSON.stringify(store.deleted.filter(k => !keys.has(k)))]);
+        for (const change of changes) {
+          const previous = SHEETS[change.sheet].rows.find(r => keyOf(r) === keyOf(change.row));
+          await saveRevision(change.sheet, change.row, previous?.revisionNo ?? 0, change.had ? reason : null);
+          saved++;
         }
-        before = writeRaw(entries);
-      } catch (err) { return importError(`Data tidak tersimpan di browser: ${err.message}`); }
-      const count = plan.changes.length;
-      if (!plan.changes.some(c => c.sheet === state.sheet)) state.sheet = plan.changes[0].sheet;
+      } catch (err) {
+        try { await loadInventory(); render(); } catch (refreshError) {
+          return importError(`Gagal setelah ${fmt(saved)} baris tersimpan; penyegaran data juga gagal: ${refreshError.message}`);
+        }
+        return importError(`Gagal setelah ${fmt(saved)} baris tersimpan. Periksa data lalu coba lagi: ${err.message}`);
+      }
+      try {
+        await loadInventory();
+      } catch (err) {
+        return importError(`${fmt(saved)} baris sudah tersimpan, tetapi penyegaran data gagal: ${err.message}`);
+      }
+      if (changes.length && !changes.some(c => c.sheet === state.sheet)) state.sheet = changes[0].sheet;
       $("import-dlg").close();
       clearFilters();
       state.fill = "filled";
       state.sort = null;
       render();
-      toast(`${fmt(count)} baris diimpor.`, before);
+      toast(`${fmt(changes.length)} baris tersimpan permanen.`);
+    }
+    $("import-ok").addEventListener("click", () => {
+      plan = planImport(parsed, $("import-overwrite").checked);
+      const reason = $("import-reason").value.trim();
+      const hasCorrections = plan.changes.some(c => c.had);
+      if (hasCorrections && !reason) return importError("Alasan koreksi wajib diisi untuk minggu yang diperbarui.");
+      const changes = plan.changes;
+      ask("Konfirmasi simpan permanen",
+        `Sebanyak ${fmt(changes.length)} baris akan disimpan permanen dan tidak dapat diubah atau dihapus. Jika ada kesalahan, koreksi akan menambahkan revisi baru dengan alasan. Yakin ingin menyimpan?`,
+        "Ya, simpan permanen",
+        () => { void saveImportChanges(changes, reason); });
     });
 
     function setTheme(t) {
@@ -1395,14 +1408,144 @@
     $("search").addEventListener("input", e => { state.q = e.target.value; render(); });
     $("clear").addEventListener("click", () => { clearFilters(); render(); $("search").focus(); });
     $("empty-clear").addEventListener("click", () => { clearFilters(); state.fill = "all"; render(); });
-    // Samakan tampilan bila data diubah dari tab lain.
-    addEventListener("storage", e => {
-      if (e.key !== null && !e.key.startsWith("netfoam-reuse-")) return;
-      undo = null;
-      $("toast").hidden = true;
-      load();
+    let sessionRun = 0;
+    async function showSession(session) {
+      const run = ++sessionRun;
+      activeSession = session;
+      activeRole = null;
+      $("app").hidden = true;
+      $("auth-error").hidden = true;
+      $("auth-signout").hidden = true;
+      $("auth-form").hidden = false;
+      if (!session) {
+        for (const sheet of Object.values(SHEETS)) {
+          sheet.rows = [];
+          sheet.last = {};
+          sheet.prev = new Map();
+        }
+        $("auth-panel").hidden = false;
+        $("auth-status").textContent = "Masuk dengan akun undangan untuk melanjutkan.";
+        return;
+      }
+      $("auth-panel").hidden = false;
+      $("auth-form").hidden = true;
+      $("auth-status").textContent = "Memeriksa akses akun…";
+      const { data: role, error: roleError } = await supabase.from("user_roles")
+        .select("role").eq("user_id", session.user.id).maybeSingle().then(
+          result => result,
+          error => ({ data: null, error })
+        );
+      if (run !== sessionRun) return;
+      if (roleError) {
+        $("auth-error").textContent = `Akses akun tidak dapat diperiksa: ${roleError.message}`;
+        $("auth-error").hidden = false;
+        $("auth-status").textContent = "Hubungi administrator jika masalah berlanjut.";
+        $("auth-signout").hidden = false;
+        return;
+      }
+      if (!role || !["owner", "viewer"].includes(role.role)) {
+        $("auth-error").textContent = "Akun ini belum memiliki peran akses.";
+        $("auth-error").hidden = false;
+        $("auth-status").textContent = "Minta administrator mengaktifkan akun ini.";
+        $("auth-signout").hidden = false;
+        return;
+      }
+      activeRole = role.role;
+      try {
+        await loadInventory(() => run === sessionRun && activeSession != null);
+      } catch (error) {
+        if (run !== sessionRun) return;
+        activeRole = null;
+        $("auth-error").textContent = `Data tidak dapat dimuat dari Supabase: ${error.message}`;
+        $("auth-error").hidden = false;
+        $("auth-status").textContent = "Pastikan migration database sudah diterapkan.";
+        $("auth-signout").hidden = false;
+        return;
+      }
+      if (run !== sessionRun) return;
+      $("auth-panel").hidden = true;
+      $("auth-form").hidden = false;
+      $("app").hidden = false;
+      $("role-label").textContent = role.role === "owner" ? "Owner" : "Viewer";
+      $("add").hidden = !canWrite();
+      $("import").hidden = !canWrite();
       render();
+    }
+    $("auth-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!supabase) return;
+      $("auth-error").hidden = true;
+      $("auth-status").textContent = "Memverifikasi akun ke Supabase…";
+      const submit = event.currentTarget.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      const formData = new FormData(event.currentTarget);
+      try {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: String(formData.get("email")).trim(),
+          password: String(formData.get("password"))
+        });
+        if (error) throw error;
+      } catch (error) {
+        $("auth-error").textContent = `Tidak dapat masuk ke Supabase: ${error.message || "koneksi gagal"}`;
+        $("auth-error").hidden = false;
+        $("auth-status").textContent = "Periksa email, kata sandi, jaringan, dan konfigurasi project Supabase.";
+      } finally {
+        submit.disabled = false;
+      }
     });
+    async function signOut() {
+      if (!supabase) return;
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        $("auth-error").textContent = `Tidak dapat keluar: ${error.message}`;
+        $("auth-error").hidden = false;
+      }
+    }
+    $("signout").addEventListener("click", signOut);
+    $("auth-signout").addEventListener("click", signOut);
+    async function connectSupabase() {
+      if (!supabase) return;
+      $("auth-retry").hidden = true;
+      $("auth-error").hidden = true;
+      $("auth-status").textContent = "Memeriksa koneksi ke Supabase…";
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const response = await fetch(`${config.url.replace(/\/+$/, "")}/auth/v1/health`, {
+          headers: { apikey: config.key },
+          signal: controller.signal,
+          cache: "no-store"
+        });
+        if (!response.ok) throw new Error(`endpoint Auth merespons HTTP ${response.status}`);
+        $("auth-status").textContent = "Supabase terhubung. Masuk dengan akun yang diundang.";
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        void showSession(data.session);
+      } catch (error) {
+        const detail = error.name === "AbortError"
+          ? "permintaan melewati batas waktu"
+          : error.message || "permintaan diblokir browser atau jaringan";
+        $("auth-error").textContent = `Koneksi Supabase gagal: ${detail}.`;
+        $("auth-error").hidden = false;
+        $("auth-status").textContent = "Periksa URL project, publishable key, dan koneksi jaringan.";
+        $("auth-retry").hidden = false;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    $("auth-retry").addEventListener("click", () => { void connectSupabase(); });
+    if (!supabase) {
+      $("auth-panel").hidden = false;
+      $("auth-form").hidden = true;
+      $("auth-status").textContent = supabaseInitError
+        ? `Supabase gagal diinisialisasi: ${supabaseInitError.message}`
+        : "Konfigurasi VITE_SUPABASE_URL atau VITE_SUPABASE_PUBLISHABLE_KEY belum tersedia.";
+    } else {
+      supabase.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => { void showSession(session); }, 0);
+      });
+      void connectSupabase();
+    }
     addEventListener("scroll", () => {
       const g = document.querySelector(".band:hover") || document.querySelector(".band:focus");
       const box = g?.getBoundingClientRect();
@@ -1412,8 +1555,6 @@
     addEventListener("resize", () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; render(); } });
 
     setTheme(document.documentElement.dataset.theme);
-    load();
-    render();
   </script>
 </body>
 </html>

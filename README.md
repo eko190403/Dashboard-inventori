@@ -1,1 +1,18 @@
-# Dashboard-inventori
+# Dashboard Inventori
+
+Dashboard Vite yang memakai Supabase Auth dan PostgreSQL. Supabase menjadi sumber data utama; browser hanya menyimpan sesi login dan preferensi tema.
+
+## Pengembangan lokal
+
+1. Salin `.env.example` menjadi `.env.local`, lalu isi URL project Supabase dan **publishable key**. Jangan masukkan secret/service-role key ke frontend atau Git.
+2. Jalankan `npm install`.
+3. Terapkan `supabase/migrations/20261202211500_inventory_schema.sql` ke project melalui Supabase CLI atau SQL Editor.
+4. Di pengaturan Supabase Auth, nonaktifkan pendaftaran publik dan undang akun yang diizinkan. Ini penting karena pengguna yang dapat masuk diberi role `viewer`.
+5. Setelah mengundang akun owner, ambil UUID akun di Supabase Auth dan jalankan perintah `UPDATE` yang tersedia sebagai komentar di akhir migration untuk memberi role `owner`.
+6. Jalankan `npm run dev`, masuk sebagai owner, lalu impor workbook untuk memasukkan data historis. Data lama di `localStorage` browser tidak disalin otomatis.
+
+Pengguna `viewer` dapat membaca data. Hanya `owner` yang dapat menambahkan data atau membuat koreksi. Penyimpanan dilakukan melalui RPC database append-only; koreksi memerlukan alasan dan membuat revisi baru.
+
+## Vercel
+
+Gunakan framework preset **Vite**, build command `npm run build`, dan output directory `dist`. Tambahkan `VITE_SUPABASE_URL` serta `VITE_SUPABASE_PUBLISHABLE_KEY` sebagai environment variables di Vercel. Jangan menambahkan key secret/service-role.
