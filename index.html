@@ -416,7 +416,7 @@
         </div>
       </section>
     </div>
-    <p class="foot">Supabase adalah sumber data utama. Simpanan permanen tidak dapat dihapus; koreksi akan menambahkan revisi baru dengan alasan.</p>
+    <p class="foot">Supabase adalah sumber data utama. Data yang tersimpan tidak dapat diubah langsung; koreksi menambahkan revisi baru dengan alasan. Owner dapat menghapus total data per minggu, dan penghapusan tidak dapat dikembalikan.</p>
   </main>
 
   <dialog id="dlg" aria-labelledby="dlg-title">
@@ -721,7 +721,41 @@
         el("td", { class: "state" }, el("span", { class: `chip ${st.kind}`, text: st.text }), warn ? el("span", { class: "mismatch", text: warn }) : null),
         el("td", { class: "act" }, canWrite() ? el("div", { class: "row-actions" },
           el("button", { type: "button", class: ok ? "mini" : "mini fill", "aria-label": `${ok ? "Koreksi" : "Isi"} ${label(r)}`, title: ok ? "Buat revisi koreksi" : null, onclick: () => openForm(r) },
-            ok ? icon("M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4") : "Isi")) : null));
+            ok ? icon("M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4") : "Isi"),
+          r.slotId ? el("button", { type: "button", class: "mini del", "aria-label": `Hapus ${label(r)}`, title: "Hapus total", onclick: () => deleteWeek(r) },
+            icon("M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3")) : null) : null));
+    }
+    function deleteWeek(r) {
+      if (!canWrite() || !r.slotId) return;
+      ask("Hapus total data",
+        `Data ${label(r)} beserta seluruh riwayat revisinya akan dihapus dari database dan TIDAK DAPAT dikembalikan. File CSV cadangan akan diunduh otomatis sebelum dihapus. Yakin ingin menghapus?`,
+        "Ya, hapus total",
+        async () => {
+          // Cadangan dulu; jika gagal, jangan hapus.
+          const { data: revs, error: backupError } = await supabase.from("inventory_revisions")
+            .select("revision_no, opening_stock, incoming_amount, reject_amount, planned_total, planned_pg1, planned_pg2, change_reason, created_at")
+            .eq("slot_id", r.slotId).order("revision_no");
+          if (backupError) return toast(`Penghapusan dibatalkan: cadangan CSV gagal dibuat (${backupError.message}).`);
+          const head = ["Sheet", "Tahun", "Minggu", "Warna", "Revisi", "Stok awal", "Masuk", "Reject", "Rencana bagging", "Rencana PG 1", "Rencana PG 2", "Alasan koreksi", "Disimpan pada"];
+          const lines = [head, ...(revs.length ? revs : [{}]).map(v => [current().title, r[Y] ?? "", wk(r), r[C], v.revision_no ?? "",
+            v.opening_stock ?? "", v.incoming_amount ?? "", v.reject_amount ?? "", v.planned_total ?? "",
+            v.planned_pg1 ?? "", v.planned_pg2 ?? "", v.change_reason ?? "", v.created_at ? dateTime(v.created_at) : ""])];
+          const csv = "﻿" + lines.map(l => l.map(x => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+          download(`cadangan-hapus-${wk(r).toLowerCase()}-${String(r[C]).toLowerCase()}-${r[Y] ?? "tanpa-tahun"}.csv`, csv, "text/csv;charset=utf-8");
+          const { error } = await supabase.rpc("delete_inventory_week", { p_slot_id: r.slotId });
+          if (error) {
+            return toast(/delete_inventory_week|schema cache/i.test(error.message)
+              ? "Fungsi hapus belum terpasang di database. Jalankan migration hapus data di Supabase."
+              : `Data tidak dihapus: ${error.message}`);
+          }
+          try {
+            await loadInventory();
+            render();
+            toast(`Data ${label(r)} sudah dihapus. Cadangan CSV tersimpan di folder unduhan.`);
+          } catch (err) {
+            toast(`Data sudah dihapus, tetapi tampilan gagal diperbarui: ${err.message}`);
+          }
+        });
     }
     function sortBy(i) {
       if (state.sort !== i) { state.sort = i; state.dir = 1; }
@@ -981,7 +1015,7 @@
       if (!editing && exists && filled(exists)) return fail(`Data ${label(row)} sudah ada. Gunakan tombol ubah di tabel.`, ["week"]);
       const expectedRevision = editing?.revisionNo ?? exists?.revisionNo ?? 0;
       ask("Konfirmasi simpan permanen",
-        `Data ${label(row)} yang sudah disimpan permanen tidak dapat diubah atau dihapus. Jika ada kesalahan, buat revisi baru dengan alasan. Yakin ingin menyimpan?`,
+        `Data ${label(row)} yang sudah disimpan permanen tidak dapat diubah lagi. Jika ada kesalahan, buat revisi koreksi dengan alasan. Yakin ingin menyimpan?`,
         "Ya, simpan permanen",
         async () => {
           try {
@@ -1540,7 +1574,7 @@
       if (hasCorrections && !reason) return importError("Alasan koreksi wajib diisi untuk minggu yang diperbarui.");
       const changes = plan.changes;
       ask("Konfirmasi simpan permanen",
-        `Sebanyak ${fmt(changes.length)} baris akan disimpan permanen dan tidak dapat diubah atau dihapus. Jika ada kesalahan, koreksi akan menambahkan revisi baru dengan alasan. Yakin ingin menyimpan?`,
+        `Sebanyak ${fmt(changes.length)} baris akan disimpan permanen dan tidak dapat diubah lagi. Jika ada kesalahan, koreksi akan menambahkan revisi baru dengan alasan. Yakin ingin menyimpan?`,
         "Ya, simpan permanen",
         () => { void saveImportChanges(changes, reason); });
     });
