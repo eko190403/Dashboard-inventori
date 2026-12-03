@@ -229,6 +229,19 @@
     .form-error { color: var(--danger); font-size: 14px; font-weight: 600; }
     .dlg-foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--line); background: var(--paper); }
 
+    .user-form, .user-list-wrap { display: grid; gap: 12px; }
+    .user-form h3, .user-list-wrap h3 { font-size: 15px; }
+    .user-form .grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .user-form .grid .wide { grid-column: 1 / -1; }
+    .user-list-wrap { padding-top: 16px; border-top: 1px solid var(--line); }
+    .user-list { margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; list-style: none; }
+    .user-list:empty { display: none; }
+    .user-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); }
+    .user-list li:first-child { border-top: 0; }
+    .user-list .who { min-width: 0; }
+    .user-list .who strong { display: block; overflow-wrap: anywhere; font-size: 14px; }
+    .user-list .who span { color: var(--ink-2); font-size: 13px; }
+    .user-list select { min-height: 40px; flex: none; }
     .import-start { display: grid; gap: 14px; min-width: 0; }
     .import-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .drop { display: grid; justify-items: center; gap: 8px; padding: 28px 20px; border: 2px dashed var(--line-2); border-radius: 14px; text-align: center; }
@@ -348,6 +361,8 @@
         <div class="menu">
           <button class="btn icon" id="menu-btn" type="button" aria-label="Menu lainnya" aria-expanded="false" aria-controls="menu-list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/></svg></button>
           <div class="menu-list" id="menu-list" hidden>
+            <button type="button" id="users-open" hidden>Kelola akun</button>
+            <button type="button" id="password-open">Ganti kata sandi</button>
             <button type="button" id="print">Cetak atau simpan PDF</button>
           </div>
         </div>
@@ -433,7 +448,7 @@
         </div>
         <p class="form-error" id="form-error" role="alert" hidden></p>
       </div>
-      <div class="dlg-foot"><button class="btn" type="button" data-close>Batal</button><button class="btn primary" type="submit">Simpan data</button></div>
+      <div class="dlg-foot"><button class="btn" type="button" data-close>Batal</button><button class="btn primary" type="submit">Simpan permanen</button></div>
     </form>
   </dialog>
   <dialog id="import-dlg" aria-labelledby="import-title">
@@ -462,6 +477,38 @@
       <input id="import-file" type="file" accept=".xlsx,.xlsm" hidden>
     </div>
     <div class="dlg-foot"><button class="btn" id="import-back" type="button" hidden>Pilih file lain</button><button class="btn" type="button" data-close>Batal</button><button class="btn primary" id="import-ok" type="button" hidden>Impor</button></div>
+  </dialog>
+  <dialog id="users-dlg" aria-labelledby="users-title">
+    <div class="dlg-head"><h2 id="users-title">Kelola akun</h2><button class="btn icon" type="button" data-close aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="dlg-body">
+      <form id="user-form" class="user-form" novalidate>
+        <h3>Tambah akun</h3>
+        <div class="grid">
+          <label class="field wide">Email<input class="control" name="email" type="email" autocomplete="off" required></label>
+          <label class="field">Kata sandi sementara<input class="control" name="password" type="text" autocomplete="new-password" minlength="8" required></label>
+          <label class="field">Peran<select class="control" name="role"><option value="viewer">Viewer — hanya melihat</option><option value="owner">Owner — bisa mengisi data</option></select></label>
+        </div>
+        <p class="hint">Minimal 8 karakter. Berikan email dan kata sandi ini ke pemilik akun, lalu minta mereka menggantinya lewat menu "Ganti kata sandi".</p>
+        <p class="form-error" id="user-error" role="alert" hidden></p>
+        <div><button class="btn primary" type="submit">Tambah akun</button></div>
+      </form>
+      <div class="user-list-wrap">
+        <h3>Daftar akun</h3>
+        <p class="chart-sub" id="users-status" role="status"></p>
+        <ul class="user-list" id="user-list"></ul>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="password-dlg" aria-labelledby="password-title">
+    <form id="password-form" novalidate>
+      <div class="dlg-head"><h2 id="password-title">Ganti kata sandi</h2><button class="btn icon" type="button" data-close aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="dlg-body">
+        <label class="field">Kata sandi baru<input class="control" name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label class="field">Ulangi kata sandi baru<input class="control" name="confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="form-error" id="password-error" role="alert" hidden></p>
+      </div>
+      <div class="dlg-foot"><button class="btn" type="button" data-close>Batal</button><button class="btn primary" type="submit">Simpan kata sandi</button></div>
+    </form>
   </dialog>
   <dialog id="confirm" aria-labelledby="confirm-title">
     <div class="dlg-head"><h2 id="confirm-title"></h2></div>
@@ -1012,6 +1059,111 @@
       if (!$("menu-list").hidden) { setMenu(false); $("menu-btn").focus(); }
     });
     $("print").addEventListener("click", () => window.print());
+
+    /* ---------- Kelola akun (owner) dan ganti kata sandi ---------- */
+    // Nama Edge Function di Supabase (kode: supabase/functions/create-user/index.ts).
+    const CREATE_USER_FUNCTION = "bright-service";
+    const dateTime = v => v ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(v)) : null;
+    async function functionError(error) {
+      try {
+        const body = await error.context?.json();
+        if (body?.error) return body.error;
+      } catch { /* respons bukan JSON */ }
+      if (error.name === "FunctionsFetchError" || error.name === "FunctionsRelayError")
+        return `Edge Function ${CREATE_USER_FUNCTION} belum terpasang atau tidak dapat dihubungi.`;
+      return error.message;
+    }
+    async function loadUsers() {
+      $("users-status").textContent = "Memuat daftar akun…";
+      const { data, error } = await supabase.rpc("list_users");
+      if (error) {
+        $("user-list").replaceChildren();
+        $("users-status").textContent = /list_users|schema cache/i.test(error.message)
+          ? "Fungsi database belum terpasang. Jalankan migration user management di Supabase."
+          : `Daftar akun tidak dapat dimuat: ${error.message}`;
+        return;
+      }
+      $("users-status").textContent = `${fmt(data.length)} akun`;
+      $("user-list").replaceChildren(...data.map(u => {
+        const self = u.user_id === activeSession?.user.id;
+        const select = el("select", { class: "control", "aria-label": `Peran ${u.email}`, disabled: self || null },
+          el("option", { value: "viewer", text: "Viewer" }),
+          el("option", { value: "owner", text: "Owner" }));
+        select.value = u.role;
+        select.addEventListener("change", () => {
+          const next = select.value;
+          select.value = u.role;
+          ask("Ubah peran akun",
+            `${u.email} akan menjadi ${next === "owner" ? "Owner (bisa menambah dan mengoreksi data, serta mengelola akun)" : "Viewer (hanya bisa melihat data)"}. Lanjutkan?`,
+            "Ya, ubah peran",
+            async () => {
+              const { error } = await supabase.rpc("set_user_role", { p_user_id: u.user_id, p_role: next });
+              if (error) return toast(`Peran tidak diubah: ${error.message}`);
+              toast(`Peran ${u.email} diubah menjadi ${next === "owner" ? "Owner" : "Viewer"}.`);
+              await loadUsers();
+            });
+        });
+        const seen = dateTime(u.last_sign_in_at);
+        return el("li", {},
+          el("div", { class: "who" }, el("strong", { text: u.email + (self ? " (Anda)" : "") }),
+            el("span", { text: seen ? `Terakhir masuk ${seen}` : "Belum pernah masuk" })),
+          select);
+      }));
+    }
+    $("users-open").addEventListener("click", () => {
+      if (!canWrite()) return;
+      $("user-form").reset();
+      $("user-error").hidden = true;
+      $("users-dlg").showModal();
+      void loadUsers();
+    });
+    $("user-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const form = e.currentTarget, F = form.elements;
+      const email = F.email.value.trim().toLowerCase(), password = F.password.value, role = F.role.value;
+      const err = msg => { $("user-error").textContent = msg; $("user-error").hidden = !msg; };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("Isi email yang valid.");
+      if (password.length < 8) return err("Kata sandi minimal 8 karakter.");
+      err("");
+      ask("Tambah akun",
+        `Buat akun ${email} sebagai ${role === "owner" ? "Owner (bisa menambah dan mengoreksi data, serta mengelola akun)" : "Viewer (hanya bisa melihat data)"}?`,
+        "Ya, tambah akun",
+        async () => {
+          const submit = form.querySelector('button[type="submit"]');
+          submit.disabled = true;
+          try {
+            const { error } = await supabase.functions.invoke(CREATE_USER_FUNCTION, { body: { email, password, role } });
+            if (error) return err(`Akun tidak dibuat: ${await functionError(error)}`);
+            form.reset();
+            toast(`Akun ${email} dibuat sebagai ${role === "owner" ? "Owner" : "Viewer"}.`);
+            await loadUsers();
+          } finally {
+            submit.disabled = false;
+          }
+        });
+    });
+    $("password-open").addEventListener("click", () => {
+      $("password-form").reset();
+      $("password-error").hidden = true;
+      $("password-dlg").showModal();
+    });
+    $("password-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const form = e.currentTarget, F = form.elements;
+      const err = msg => { $("password-error").textContent = msg; $("password-error").hidden = !msg; };
+      if (F.password.value.length < 8) return err("Kata sandi minimal 8 karakter.");
+      if (F.password.value !== F.confirm.value) return err("Kedua kata sandi tidak sama.");
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const { error } = await supabase.auth.updateUser({ password: F.password.value });
+        if (error) return err(`Kata sandi tidak diubah: ${error.message}`);
+        $("password-dlg").close();
+        toast("Kata sandi berhasil diganti.");
+      } finally {
+        submit.disabled = false;
+      }
+    });
     $("export").addEventListener("click", () => {
       const cols = columns();
       const lines = [["Tahun", ...cols.map(([i, name]) => i === PG1 || i === PG2 ? `Rencana bagging ${name}` : name), "Status"],
@@ -1469,6 +1621,7 @@
       $("role-label").textContent = role.role === "owner" ? "Owner" : "Viewer";
       $("add").hidden = !canWrite();
       $("import").hidden = !canWrite();
+      $("users-open").hidden = !canWrite();
       render();
     }
     $("auth-form").addEventListener("submit", async event => {
