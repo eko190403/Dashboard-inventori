@@ -76,6 +76,12 @@
     .btn.primary:hover { border-color: var(--brand-hover); background: var(--brand-hover); }
     .btn.danger { border-color: var(--danger); color: var(--danger); }
     .btn.danger:hover { background: var(--danger-bg); }
+    .btn.danger-ghost { border-color: transparent; background: none; color: var(--danger); }
+    .btn.danger-ghost:hover { background: var(--danger-bg); }
+    .form-foot .spacer { flex: 1; }
+    .lock-chip { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+    .lock-chip svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .draft-chip { display: inline-flex; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--warn-bg); color: var(--warn-ink); font-size: 11px; font-weight: 700; vertical-align: middle; }
     .btn.icon { width: 42px; padding: 0; }
     .btn svg, .mini svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -310,6 +316,10 @@
       .dlg-head { padding-left: 18px; }
       .dlg-body { padding: 4px 18px 18px; }
       .dlg-foot { padding: 12px 18px; }
+      .form-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .form-foot .spacer { display: none; }
+      .form-foot [value="lock"] { grid-column: 1 / -1; order: -1; }
+      .form-foot #form-delete { grid-column: 1 / -1; order: 9; }
       .dlg-foot .btn { flex: 1; }
     }
     @media (max-width: 380px) { .actions > .btn:not(.icon) svg { display: none; } }
@@ -416,7 +426,7 @@
         </div>
       </section>
     </div>
-    <p class="foot">Supabase adalah sumber data utama. Data yang tersimpan tidak dapat diubah langsung; koreksi menambahkan revisi baru dengan alasan. Owner dapat menghapus total data per minggu, dan penghapusan tidak dapat dikembalikan.</p>
+    <p class="foot">Supabase adalah sumber data utama. "Simpan data" menyimpan draf yang masih bisa diubah atau dihapus. "Simpan permanen" mengunci data sehingga tidak dapat diubah maupun dihapus lagi.</p>
   </main>
 
   <dialog id="dlg" aria-labelledby="dlg-title">
@@ -448,7 +458,7 @@
         </div>
         <p class="form-error" id="form-error" role="alert" hidden></p>
       </div>
-      <div class="dlg-foot"><button class="btn" type="button" data-close>Batal</button><button class="btn primary" type="submit">Simpan permanen</button></div>
+      <div class="dlg-foot form-foot"><button class="btn danger-ghost" type="button" id="form-delete" hidden>Hapus data</button><span class="spacer"></span><button class="btn" type="button" data-close>Batal</button><button class="btn" type="submit" value="draft">Simpan data</button><button class="btn primary" type="submit" value="lock">Simpan permanen</button></div>
     </form>
   </dialog>
   <dialog id="import-dlg" aria-labelledby="import-title">
@@ -468,7 +478,7 @@
       <div id="import-preview" class="import-start" hidden>
         <p class="chart-sub">Pratinjau dari <b id="import-name"></b>. Belum ada data yang disimpan.</p>
         <div class="calc" id="import-counts"></div>
-        <label class="check"><input type="checkbox" id="import-overwrite" checked>Perbarui minggu yang sudah terisi dengan data dari file</label>
+        <label class="check"><input type="checkbox" id="import-overwrite" checked>Timpa draf yang sudah terisi dengan data dari file (data permanen tidak disentuh)</label>
         <label class="field" id="import-reason-field" hidden>Alasan koreksi untuk data yang diperbarui<input class="control" id="import-reason" maxlength="500" autocomplete="off"></label>
         <p class="chart-sub" id="import-note" aria-live="polite"></p>
         <ul class="import-list" id="import-list" tabindex="0" aria-label="Rincian impor"></ul>
@@ -615,6 +625,7 @@
             item.reject_amount, item.planned_total, item.planned_pg1, item.planned_pg2);
         row.revisionNo = item.revision_no ?? 0;
         row.slotId = item.slot_id;
+        row.locked = item.locked_at != null;
         SHEETS[item.dataset].rows.push(row);
       }
       for (const sheet of Object.values(SHEETS)) {
@@ -716,17 +727,21 @@
         : [el("td", { colspan: cols.length - 2, class: "gap" })];
       const cls = `${ok ? "" : "blank"} ${state.flash === keyOf(r) ? "flash" : ""}`.trim();
       return el("tr", { class: cls || null },
-        el("td", { class: "week" }, swatch(r[C]), wk(r), r[Y] != null ? el("small", { text: ` ${r[Y]}` }) : null),
+        el("td", { class: "week" }, swatch(r[C]), wk(r), r[Y] != null ? el("small", { text: ` ${r[Y]}` }) : null,
+          ok && !r.locked ? el("span", { class: "draft-chip", title: "Draf: masih bisa diubah atau dihapus", text: "Draf" }) : null),
         el("td", { class: "c" }, colorTag(r[C])), ...nums,
         el("td", { class: "state" }, el("span", { class: `chip ${st.kind}`, text: st.text }), warn ? el("span", { class: "mismatch", text: warn }) : null),
-        el("td", { class: "act" }, canWrite() ? el("div", { class: "row-actions" },
-          el("button", { type: "button", class: ok ? "mini" : "mini fill", "aria-label": `${ok ? "Koreksi" : "Isi"} ${label(r)}`, title: ok ? "Buat revisi koreksi" : null, onclick: () => openForm(r) },
+        el("td", { class: "act" }, r.locked
+          ? el("span", { class: "lock-chip", title: "Disimpan permanen: tidak dapat diubah atau dihapus" }, icon("M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"), "Permanen")
+          : canWrite() ? el("div", { class: "row-actions" },
+          el("button", { type: "button", class: ok ? "mini" : "mini fill", "aria-label": `${ok ? "Ubah" : "Isi"} ${label(r)}`, title: ok ? "Ubah draf" : null, onclick: () => openForm(r) },
             ok ? icon("M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4") : "Isi"),
           r.slotId ? el("button", { type: "button", class: "mini del", "aria-label": `Hapus ${label(r)}`, title: "Hapus total", onclick: () => deleteWeek(r) },
             icon("M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3")) : null) : null));
     }
     function deleteWeek(r) {
       if (!canWrite() || !r.slotId) return;
+      if (r.locked) return toast("Data yang sudah disimpan permanen tidak dapat dihapus.");
       ask("Hapus total data",
         `Data ${label(r)} beserta seluruh riwayat revisinya akan dihapus dari database dan TIDAK DAPAT dikembalikan. File CSV cadangan akan diunduh otomatis sebelum dihapus. Yakin ingin menghapus?`,
         "Ya, hapus total",
@@ -748,6 +763,7 @@
               ? "Fungsi hapus belum terpasang di database. Jalankan migration hapus data di Supabase."
               : `Data tidak dihapus: ${error.message}`);
           }
+          if (dlg.open) dlg.close();
           try {
             await loadInventory();
             render();
@@ -958,6 +974,7 @@
     }
     function openForm(row = null) {
       if (!canWrite()) return;
+      if (row?.locked) return toast(`Data ${label(row)} sudah disimpan permanen dan tidak dapat diubah.`);
       editing = row;
       const s = current(), has = !!row && filled(row);
       form.reset();
@@ -965,8 +982,10 @@
       openingTouched = has;
       $("dlg-title").textContent = row ? `${has ? "Ubah" : "Isi"} data ${label(row)}` : "Tambah data mingguan";
       $("incoming-label").textContent = s.incoming;
-      $("reason-field").hidden = !has;
-      F.reason.required = has;
+      // Draf boleh diubah bebas; alasan koreksi tidak lagi diperlukan.
+      $("reason-field").hidden = true;
+      F.reason.required = false;
+      $("form-delete").hidden = !row?.slotId;
       for (const n of ["year", "week", "color"]) F[n].disabled = !!row;
       F.year.placeholder = s.needsYear ? "" : row ? "–" : "Opsional";
       if (row) {
@@ -1008,36 +1027,43 @@
       if (!Number.isSafeInteger(c.total)) return fail("Jumlah stok terlalu besar.", ["opening"]);
       if (c.good < 0) return fail(`Reject tidak boleh melebihi total stok (${fmt(c.total)}).`, ["reject"]);
       if (!c.total && !c.b) return fail("Isi stok masuk atau rencana bagging.", ["incoming"]);
-      const reason = F.reason.value.trim();
-      if (editing && filled(editing) && !reason) return fail("Alasan koreksi wajib diisi.", ["reason"]);
+      const lock = e.submitter?.value === "lock";
       const row = makeRow(year, week, color, c.o, c.i, c.r, c.b, c.pg1, c.pg2);
       const key = keyOf(row), exists = s.rows.find(r => keyOf(r) === key);
+      if (!editing && exists?.locked) return fail(`Data ${label(row)} sudah disimpan permanen dan tidak dapat diubah.`, ["week"]);
       if (!editing && exists && filled(exists)) return fail(`Data ${label(row)} sudah ada. Gunakan tombol ubah di tabel.`, ["week"]);
       const expectedRevision = editing?.revisionNo ?? exists?.revisionNo ?? 0;
+      const submit = async () => {
+        const buttons = form.querySelectorAll('button[type="submit"]');
+        buttons.forEach(b => { b.disabled = true; });
+        try {
+          await saveRevision(state.sheet, row, expectedRevision, null, lock);
+        } catch (err) {
+          return fail(`Data tidak tersimpan: ${err.message}`);
+        } finally {
+          buttons.forEach(b => { b.disabled = false; });
+        }
+        dlg.close();
+        try {
+          await loadInventory();
+          clearFilters();
+          if (state.fill === "blank") state.fill = "filled";
+          state.flash = key;
+          render();
+          toast(lock ? `Data ${label(row)} tersimpan permanen.` : `Data ${label(row)} tersimpan sebagai draf. Masih bisa diubah.`);
+        } catch (err) {
+          toast(`Data mungkin sudah tersimpan, tetapi tampilan gagal diperbarui: ${err.message}`);
+        }
+      };
+      if (!lock) return void submit();
       ask("Konfirmasi simpan permanen",
-        `Data ${label(row)} yang sudah disimpan permanen tidak dapat diubah lagi. Jika ada kesalahan, buat revisi koreksi dengan alasan. Yakin ingin menyimpan?`,
+        `Data ${label(row)} yang sudah disimpan permanen tidak dapat diubah lagi dan tidak dapat dihapus. Yakin ingin menyimpan permanen?`,
         "Ya, simpan permanen",
-        async () => {
-          try {
-            await saveRevision(state.sheet, row, expectedRevision, editing && filled(editing) ? reason : null);
-          } catch (err) {
-            return fail(`Data tidak tersimpan: ${err.message}`);
-          }
-          dlg.close();
-          try {
-            await loadInventory();
-            clearFilters();
-            if (state.fill === "blank") state.fill = "filled";
-            state.flash = key;
-            render();
-            toast(`Data ${label(row)} tersimpan permanen.`);
-          } catch (err) {
-            toast(`Data mungkin sudah tersimpan, tetapi tampilan gagal diperbarui: ${err.message}`);
-          }
-        });
+        submit);
     });
+    $("form-delete").addEventListener("click", () => { if (editing) deleteWeek(editing); });
 
-    async function saveRevision(dataset, row, expectedRevision, reason) {
+    async function saveRevision(dataset, row, expectedRevision, reason, lock = false) {
       const { error } = await supabase.rpc("save_inventory_revision", {
         p_dataset: dataset,
         p_iso_year: row[Y],
@@ -1050,7 +1076,8 @@
         p_planned_total: row[BAG],
         p_planned_pg1: row[PG1],
         p_planned_pg2: row[PG2],
-        p_change_reason: reason
+        p_change_reason: reason,
+        ...(lock ? { p_lock: true } : {})
       });
       if (error) throw error;
     }
@@ -1433,7 +1460,7 @@
     }
     // Hitung akibat impor tanpa menyimpan apa pun.
     function planImport({ items, errors, blanks }, overwrite) {
-      const plan = { changes: [], errors: [...errors], same: 0, existing: 0, blanks };
+      const plan = { changes: [], errors: [...errors], same: 0, existing: 0, locked: 0, blanks };
       for (const sheetKey of Object.keys(SHEETS)) {
         const old = new Map(SHEETS[sheetKey].rows.map(r => [keyOf(r), r]));
         const incoming = new Map(items.filter(i => i.sheet === sheetKey).map(i => [i.key, i]));
@@ -1443,7 +1470,8 @@
         for (const k of keys.sort((a, b) => at(a) - at(b))) {
           const prev = old.get(k), item = incoming.get(k), had = !!prev && filled(prev);
           let result = prev;
-          if (item) {
+          if (item && prev?.locked) plan.locked++;
+          else if (item) {
             // File tanpa kolom PG tidak menghapus pembagian PG selama totalnya sama.
             const pg = item.pg1 != null ? item : had && split(prev) && prev[BAG] === (item.bagging ?? 0) ? { pg1: prev[PG1], pg2: prev[PG2] } : {};
             const row = makeRow(item.year, item.week, item.color, item.opening ?? last[item.color]?.[END] ?? 0, item.incoming ?? 0, item.reject ?? 0, item.bagging ?? 0, pg.pg1, pg.pg2);
@@ -1478,13 +1506,15 @@
       if (!parsed) return;
       plan = planImport(parsed, $("import-overwrite").checked);
       const added = plan.changes.filter(c => !c.had).length, updated = plan.changes.length - added;
-      const hasCorrections = plan.changes.some(c => c.had);
+      const hasCorrections = false;
       $("import-counts").replaceChildren(...[[added, "baru"], [updated, "diperbarui"], [plan.same, "tidak berubah"], [plan.errors.length, "bermasalah"]].map(([n, t]) =>
         el("div", {}, el("span", { text: t }), el("output", { text: fmt(n) }))));
       $("import-overwrite").closest("label").hidden = !plan.existing;
       $("import-reason-field").hidden = !hasCorrections;
       if (!hasCorrections) $("import-reason").value = "";
-      $("import-note").textContent = [plan.blanks ? `${fmt(plan.blanks)} baris kosong dilewati.` : "",
+      $("import-note").textContent = ["Data impor disimpan sebagai draf dan masih bisa diubah.",
+        plan.locked ? `${fmt(plan.locked)} minggu yang sudah permanen dilewati.` : "",
+        plan.blanks ? `${fmt(plan.blanks)} baris kosong dilewati.` : "",
         plan.errors.length ? "Baris bermasalah tidak akan diimpor." : "", !plan.changes.length ? "Tidak ada data yang perlu disimpan." : ""].filter(Boolean).join(" ");
       $("import-list").replaceChildren(
         ...plan.errors.map(e => el("li", {}, el("div", {}, el("b", { text: e.where }), el("p", { text: e.message })), el("span", { class: "chip minus", text: "Bermasalah" }))),
@@ -1545,7 +1575,7 @@
       try {
         for (const change of changes) {
           const previous = SHEETS[change.sheet].rows.find(r => keyOf(r) === keyOf(change.row));
-          await saveRevision(change.sheet, change.row, previous?.revisionNo ?? 0, change.had ? reason : null);
+          await saveRevision(change.sheet, change.row, previous?.revisionNo ?? 0, null);
           saved++;
         }
       } catch (err) {
@@ -1565,18 +1595,15 @@
       state.fill = "filled";
       state.sort = null;
       render();
-      toast(`${fmt(changes.length)} baris tersimpan permanen.`);
+      toast(`${fmt(changes.length)} baris tersimpan sebagai draf. Kunci per minggu dengan Simpan permanen.`);
     }
     $("import-ok").addEventListener("click", () => {
       plan = planImport(parsed, $("import-overwrite").checked);
-      const reason = $("import-reason").value.trim();
-      const hasCorrections = plan.changes.some(c => c.had);
-      if (hasCorrections && !reason) return importError("Alasan koreksi wajib diisi untuk minggu yang diperbarui.");
-      const changes = plan.changes;
-      ask("Konfirmasi simpan permanen",
-        `Sebanyak ${fmt(changes.length)} baris akan disimpan permanen dan tidak dapat diubah lagi. Jika ada kesalahan, koreksi akan menambahkan revisi baru dengan alasan. Yakin ingin menyimpan?`,
-        "Ya, simpan permanen",
-        () => { void saveImportChanges(changes, reason); });
+      const changes = plan.changes, updated = changes.filter(c => c.had).length;
+      ask("Konfirmasi impor",
+        `Sebanyak ${fmt(changes.length)} baris akan disimpan sebagai draf${updated ? `, termasuk ${fmt(updated)} draf yang ditimpa` : ""}. Draf masih bisa diubah atau dihapus. Lanjutkan?`,
+        "Ya, impor",
+        () => { void saveImportChanges(changes, null); });
     });
 
     function setTheme(t) {

@@ -11,7 +11,7 @@ Dashboard Vite yang memakai Supabase Auth dan PostgreSQL. Supabase menjadi sumbe
 5. Setelah mengundang akun owner, ambil UUID akun di Supabase Auth dan jalankan perintah `UPDATE` yang tersedia sebagai komentar di akhir migration untuk memberi role `owner`.
 6. Jalankan `npm run dev`, masuk sebagai owner, lalu impor workbook untuk memasukkan data historis. Data lama di `localStorage` browser tidak disalin otomatis.
 
-Pengguna `viewer` dapat membaca data. Hanya `owner` yang dapat menambahkan data atau membuat koreksi. Penyimpanan dilakukan melalui RPC database append-only; koreksi memerlukan alasan dan membuat revisi baru. Owner dapat menghapus total satu minggu (beserta seluruh revisinya) lewat tombol hapus di tabel; ini membutuhkan migration `supabase/migrations/20261203120000_delete_inventory_week.sql` dan tidak dapat dikembalikan.
+Pengguna `viewer` dapat membaca data. Hanya `owner` yang dapat menambahkan data atau membuat koreksi. Setiap minggu berstatus **draf** atau **permanen**. "Simpan data" menyimpan draf yang masih bisa diubah atau dihapus (hapus total, dengan cadangan CSV otomatis). "Simpan permanen" mengunci minggu itu sehingga database menolak perubahan maupun penghapusan. Impor Excel selalu menyimpan sebagai draf dan melewati minggu yang sudah permanen. Fitur ini membutuhkan migration `20261203120000_delete_inventory_week.sql` lalu `20261203140000_draft_and_lock.sql`.
 
 ## Kelola akun
 
